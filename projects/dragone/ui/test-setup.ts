@@ -6,7 +6,7 @@ import { setupTestBed } from '@analogjs/vitest-angular/setup-testbed';
 import { cdp } from 'vitest/browser';
 
 setupTestBed({
-  browserMode: true
+  teardown: { destroyAfterEach: false }
 });
 
 /*
