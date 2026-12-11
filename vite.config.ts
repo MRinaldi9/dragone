@@ -38,6 +38,7 @@ export default defineConfig(({ mode }) => {
         reporter: ['lcov', 'html', 'text-summary'],
         reportsDirectory: '../../../coverage/dragone'
       },
+      css: true,
       globals: true,
       include: ['**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
       setupFiles: ['./test-setup.ts']
