@@ -750,7 +750,7 @@ describe(Slider, () => {
       const probe = document.createElement('span');
       probe.style.setProperty('color', `var(${token})`);
       scope.append(probe);
-      const color = getComputedStyle(probe).color;
+      const { color } = getComputedStyle(probe);
       probe.remove();
       return color;
     };
@@ -789,7 +789,7 @@ describe(Slider, () => {
 
       expect(steppers.querySelectorAll('ng-icon')).toHaveLength(2);
 
-      const expected: ReadonlyArray<[string, string]> = [
+      const expected: readonly [string, string][] = [
         ['.slider-sort-icon-up', 'faSolidSortUp'],
         ['.slider-sort-icon-down', 'faSolidSortDown']
       ];
@@ -890,9 +890,10 @@ describe(Slider, () => {
         const frame = win.frameElement;
         if (!frame) break;
         const frameRect = frame.getBoundingClientRect();
-        pageX += frameRect.left;
-        pageY += frameRect.top;
-        win = win.top as Window;
+        const scale = new DOMMatrix(win.parent.getComputedStyle(frame).transform).a;
+        pageX = pageX * scale + frameRect.left;
+        pageY = pageY * scale + frameRect.top;
+        win = win.parent;
       }
 
       // oxlint-disable id-length
@@ -972,8 +973,8 @@ describe(Slider, () => {
       const stepUp = locator.getByTestId('slider-step-up');
 
       const release = await pressStepperThroughCdp(stepUp);
+      await vi.waitFor(() => expect(stepUp.element().matches(':active')).toBeTruthy());
       await settleStyleRecalc();
-      expect(stepUp.element().matches(':active')).toBeTruthy();
       expect(nudgeTransforms(host)).toEqual(['none', 'none']);
 
       await release();
@@ -1151,9 +1152,10 @@ describe(Slider, () => {
       for (const key of ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown']) {
         const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
         spinElement.dispatchEvent(event);
-        expect(event.defaultPrevented, `expected ${key} default behavior to be prevented`).toBe(
-          true
-        );
+        expect(
+          event.defaultPrevented,
+          `expected ${key} default behavior to be prevented`
+        ).toBeTruthy();
       }
     });
 

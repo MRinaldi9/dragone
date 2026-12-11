@@ -114,7 +114,7 @@ export class Slider implements FormValueControl<number> {
   /**
    * The fallback accessible name of the lateral spinbutton.
    *
-   * @default the `ariaLabel` value
+   * @default undefined
    */
   readonly inputAriaLabel = input<string | undefined>(undefined);
   /** Emits when the focus leaves the slider. */
