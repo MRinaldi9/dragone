@@ -1,8 +1,9 @@
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { faSolidArrowRight } from '@ng-icons/font-awesome/solid';
-import { argsToTemplate, moduleMetadata, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
 import { expect, fn } from 'storybook/test';
 
+import preview from '../../../../../.storybook/preview';
 import { Button } from './button';
 
 type ButtonStory = Button & {
@@ -15,7 +16,7 @@ type ButtonStory = Button & {
   status: 'info' | 'success' | 'warning' | 'danger' | 'neutral';
 };
 
-const meta: Meta<ButtonStory> = {
+const meta = preview.type<{ args: Partial<Omit<ButtonStory, keyof Button>> }>().meta({
   title: 'Dragone/UI/Button',
   component: Button,
   tags: ['autodocs'],
@@ -89,12 +90,8 @@ const meta: Meta<ButtonStory> = {
       </button>
       `
   })
-};
-
-export default meta;
-type Story = StoryObj<ButtonStory>;
-
-const Template: Story = {
+});
+const Template = meta.story({
   play: async ({ canvas, userEvent, canvasElement, args, step }) => {
     const button = canvas.getByRole<HTMLButtonElement>('button');
     await step('Click on button', async () => {
@@ -110,38 +107,33 @@ const Template: Story = {
       await expect(args.focusVisible).toHaveBeenCalled();
     });
   }
-};
+});
 
-export const Primary: Story = {
-  ...Template,
+export const Primary = Template.extend({
   args: {
     semantic: 'primary'
   }
-};
+});
 
-export const Secondary: Story = {
-  ...Template,
+export const Secondary = Template.extend({
   args: {
     semantic: 'secondary'
   }
-};
+});
 
-export const Tertiary: Story = {
-  ...Template,
+export const Tertiary = Template.extend({
   args: {
     semantic: 'tertiary'
   }
-};
+});
 
-export const WithTrailingIcon: Story = {
-  ...Template,
+export const WithTrailingIcon = Template.extend({
   args: {
     showTrailingIcon: true
   }
-};
+});
 
-export const IconOnly: Story = {
-  ...Template,
+export const IconOnly = Template.extend({
   render: args => ({
     props: args,
     template: `
@@ -154,4 +146,4 @@ export const IconOnly: Story = {
     label: '',
     iconOnly: true
   }
-};
+});

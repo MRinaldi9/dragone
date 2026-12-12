@@ -1,6 +1,7 @@
-import { type Meta, type StoryObj, argsToTemplate } from '@storybook/angular-vite';
+import { argsToTemplate } from '@storybook/angular-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
+import preview from '../../../../../.storybook/preview';
 import { Checkbox } from './checkbox';
 
 type CheckboxArgs = Checkbox & {
@@ -10,7 +11,7 @@ type CheckboxArgs = Checkbox & {
   disabled: boolean;
 };
 
-const meta: Meta<CheckboxArgs> = {
+const meta = preview.type<{ args: Partial<Omit<CheckboxArgs, keyof Checkbox>> }>().meta({
   title: 'Dragone/UI/Checkbox',
   component: Checkbox,
   tags: ['autodocs'],
@@ -59,32 +60,29 @@ const meta: Meta<CheckboxArgs> = {
     props: args,
     template: `<drgn-checkbox aria-label="Checkbox" ${argsToTemplate(args, { exclude: ['darkMode'] })}/>`
   })
-};
-
-export default meta;
-type Story = StoryObj<CheckboxArgs>;
+});
 
 /** Checkbox di default in stato non selezionato. */
-export const Default: Story = {
+export const Default = meta.story({
   args: {
     checked: false,
     disabled: false,
     checkedChange: fn()
   }
-};
+});
 
 /** Checkbox in stato checked (selezionato). */
-export const Checked: Story = {
+export const Checked = meta.story({
   args: {
-    ...Default.args,
+    ...Default.input.args,
     checked: true
   }
-};
+});
 
 /** Checkbox in stato disabilitato, non interagibile. */
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: {
-    ...Default.args,
+    ...Default.input.args,
     disabled: true
   },
   play: async ({ canvasElement }) => {
@@ -95,19 +93,19 @@ export const Disabled: Story = {
     await expect(checkboxElement).toHaveAttribute('aria-disabled', 'true');
     await expect(checkboxElement).toHaveAttribute('data-disabled');
   }
-};
+});
 
 /** Checkbox disabilitato in stato checked. */
-export const DisabledChecked: Story = {
+export const DisabledChecked = meta.story({
   args: {
-    ...Default.args,
+    ...Default.input.args,
     checked: true,
     disabled: true
   }
-};
+});
 
 /** Test di interazione: verifica che il checkbox cambi stato al click. */
-export const InteractionTest: Story = {
+export const InteractionTest = meta.story({
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const checkboxElement = canvas.getByRole('checkbox');
@@ -130,10 +128,10 @@ export const InteractionTest: Story = {
     await expect(checkboxElement).toHaveAttribute('aria-checked', 'false');
     await expect(checkboxElement).not.toHaveAttribute('data-checked');
   }
-};
+});
 
 /** Test di accessibilità: verifica la navigazione da tastiera. */
-export const KeyboardNavigation: Story = {
+export const KeyboardNavigation = meta.story({
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const checkboxElement = canvas.getByRole('checkbox');
@@ -154,4 +152,4 @@ export const KeyboardNavigation: Story = {
     await userEvent.keyboard(' ');
     await expect(checkboxElement).toHaveAttribute('aria-checked', 'false');
   }
-};
+});

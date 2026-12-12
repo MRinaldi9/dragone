@@ -39,6 +39,9 @@
       "path": "./projects/dragone/ui/tsconfig.spec.json"
     },
     {
+      "path": "./.storybook/tsconfig.json"
+    },
+    {
       "path": "./tsconfig.node.json"
     }
   ]

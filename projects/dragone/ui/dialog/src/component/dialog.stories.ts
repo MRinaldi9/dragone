@@ -1,12 +1,13 @@
 import { Component, input, signal } from '@angular/core';
-import { argsToTemplate, moduleMetadata, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
 import { expect, screen, userEvent, waitFor } from 'storybook/test';
 
 import { Button } from '@dragone/ui/button';
 import type { StatusType } from '@dragone/ui/utils';
 
+import preview from '../../../../../../.storybook/preview';
+import type { DialogSize } from '../models/dialog.model';
 import { Dialog } from './dialog';
-import type { DialogSize } from './dialog.model';
 
 /**
  * Declarative demo: the content is authored in markup and the dialog is driven by a two-way `open`
@@ -54,7 +55,7 @@ class DeclarativeDemo {
   readonly open = signal(false);
 }
 
-const meta: Meta<Dialog> = {
+const meta = preview.meta({
   title: 'Dragone/UI/Dialog/Component',
   component: Dialog,
   tags: ['autodocs'],
@@ -98,12 +99,9 @@ const meta: Meta<Dialog> = {
     }
   },
   decorators: [moduleMetadata({ imports: [Button, DeclarativeDemo] })]
-};
+});
 
-export default meta;
-type Story = StoryObj<DeclarativeDemo>;
-
-export const Default: Story = {
+export const Default = meta.story({
   render: args => ({
     props: args,
     template: `<drgn-dialog-declarative-demo ${argsToTemplate(args)} />`
@@ -124,37 +122,37 @@ export const Default: Story = {
       });
     });
   }
-};
+});
 
-export const Large: Story = {
+export const Large = meta.story({
   args: { size: 'large' },
   render: args => ({
     props: args,
     template: `<drgn-dialog-declarative-demo ${argsToTemplate(args)} />`
   })
-};
+});
 
-export const Warning: Story = {
+export const Warning = meta.story({
   args: { status: 'warning' },
   render: args => ({
     props: args,
     template: `<drgn-dialog-declarative-demo ${argsToTemplate(args)} />`
   })
-};
+});
 
-export const NonModal: Story = {
+export const NonModal = meta.story({
   args: { modal: false },
   render: args => ({
     props: args,
     template: `<drgn-dialog-declarative-demo ${argsToTemplate(args)} />`
   })
-};
+});
 
 /**
  * The dialog closing itself (here: escape) writes back into the consumer's `open` signal — the
  * rendered state line follows.
  */
-export const TwoWayBinding: Story = {
+export const TwoWayBinding = meta.story({
   render: args => ({
     props: args,
     template: `<drgn-dialog-declarative-demo ${argsToTemplate(args)} />`
@@ -173,4 +171,4 @@ export const TwoWayBinding: Story = {
       });
     });
   }
-};
+});

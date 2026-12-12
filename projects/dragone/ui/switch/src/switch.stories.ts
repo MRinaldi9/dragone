@@ -1,6 +1,7 @@
-import { argsToTemplate, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { argsToTemplate } from '@storybook/angular-vite';
 import { expect, fn, within } from 'storybook/test';
 
+import preview from '../../../../../.storybook/preview';
 import { Switch } from './switch';
 
 type SwitchArgs = Switch & {
@@ -11,7 +12,7 @@ type SwitchArgs = Switch & {
   ariaLabel?: string;
 };
 
-const meta: Meta<SwitchArgs> = {
+const meta = preview.type<{ args: Partial<Omit<SwitchArgs, keyof Switch>> }>().meta({
   title: 'Dragone/UI/Switch',
   component: Switch,
   tags: ['autodocs'],
@@ -65,32 +66,29 @@ const meta: Meta<SwitchArgs> = {
       <drgn-switch aria-label="Switch" ${argsToTemplate(args, { exclude: ['darkMode'] })}></drgn-switch>
     `
   })
-};
-
-export default meta;
-type Story = StoryObj<SwitchArgs>;
+});
 
 /** Switch di default in stato non selezionato. */
-export const Default: Story = {
+export const Default = meta.story({
   args: {
     checked: false,
     disabled: false,
     checkedChange: fn()
   }
-};
+});
 
 /** Switch in stato checked (attivo). */
-export const Checked: Story = {
+export const Checked = meta.story({
   args: {
-    ...Default.args,
+    ...Default.input.args,
     checked: true
   }
-};
+});
 
 /** Switch in stato disabilitato, non interagibile. */
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: {
-    ...Default.args,
+    ...Default.input.args,
     disabled: true
   },
   play: async ({ canvasElement }) => {
@@ -101,19 +99,19 @@ export const Disabled: Story = {
     await expect(switchElement).toHaveAttribute('aria-disabled', 'true');
     await expect(switchElement).toHaveAttribute('data-disabled');
   }
-};
+});
 
 /** Switch disabilitato in stato checked. */
-export const DisabledChecked: Story = {
+export const DisabledChecked = meta.story({
   args: {
-    ...Default.args,
+    ...Default.input.args,
     checked: true,
     disabled: true
   }
-};
+});
 
 /** Test di interazione: verifica che lo switch cambi stato al click. */
-export const InteractionTest: Story = {
+export const InteractionTest = meta.story({
   play: async ({ canvasElement, userEvent }) => {
     const canvas = within(canvasElement);
     const switchElement = canvas.getByRole('switch');
@@ -136,10 +134,10 @@ export const InteractionTest: Story = {
     await expect(switchElement).toHaveAttribute('aria-checked', 'false');
     await expect(switchElement).not.toHaveAttribute('data-checked');
   }
-};
+});
 
 /** Test di accessibilità: verifica la navigazione da tastiera. */
-export const KeyboardNavigation: Story = {
+export const KeyboardNavigation = meta.story({
   play: async ({ canvasElement, userEvent, step }) => {
     const canvas = within(canvasElement);
     const switchElement = canvas.getByRole('switch');
@@ -170,13 +168,13 @@ export const KeyboardNavigation: Story = {
       await expect(switchElement).toHaveAttribute('aria-checked', 'false');
     });
   }
-};
+});
 
 /**
  * Variante con label personalizzata. Mostra come usare lo switch insieme a una label per migliorare
  * l'accessibilità.
  */
-export const WithLabel: Story = {
+export const WithLabel = meta.story({
   render: args => ({
     props: args,
     template: `
@@ -190,4 +188,4 @@ export const WithLabel: Story = {
       </div>
     `
   })
-};
+});

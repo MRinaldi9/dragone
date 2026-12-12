@@ -1,12 +1,13 @@
 import { Component, DestroyRef, inject, input, output, signal } from '@angular/core';
-import { argsToTemplate, moduleMetadata, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
 import { firstValueFrom } from 'rxjs';
 import { expect, screen, userEvent, waitFor } from 'storybook/test';
 
 import { Button } from '@dragone/ui/button';
 import type { StatusType } from '@dragone/ui/utils';
 
-import type { DialogSize } from './dialog.model';
+import preview from '../../../../../../.storybook/preview';
+import type { DialogSize } from '../models/dialog.model';
 import { DynamicDialog, injectDynamicDialogRef } from './dynamic-dialog';
 
 /**
@@ -152,7 +153,15 @@ class ReactiveDemo {
   }
 }
 
-const meta: Meta<DynamicDialog> = {
+interface DynamicDialogArgs {
+  title?: string;
+  description?: string;
+  size?: DialogSize;
+  status?: StatusType;
+  modal?: boolean;
+}
+
+const meta = preview.type<{ args: DynamicDialogArgs }>().meta({
   title: 'Dragone/UI/Dialog/Service',
   component: DynamicDialog,
   tags: ['autodocs'],
@@ -200,12 +209,9 @@ const meta: Meta<DynamicDialog> = {
       imports: [Button, DemoBody, DemoCounterBody, DynamicDialogDemo, ReactiveDemo]
     })
   ]
-};
+});
 
-export default meta;
-type Story = StoryObj<DynamicDialogDemo>;
-
-export const Default: Story = {
+export const Default = meta.story({
   render: args => ({
     props: args,
     template: `<drgn-dynamic-dialog-demo ${argsToTemplate(args)} />`
@@ -226,33 +232,33 @@ export const Default: Story = {
       });
     });
   }
-};
+});
 
-export const Large: Story = {
+export const Large = meta.story({
   args: { size: 'large' },
   render: args => ({
     props: args,
     template: `<drgn-dynamic-dialog-demo ${argsToTemplate(args)} />`
   })
-};
+});
 
-export const Warning: Story = {
+export const Warning = meta.story({
   args: { status: 'warning' },
   render: args => ({
     props: args,
     template: `<drgn-dynamic-dialog-demo ${argsToTemplate(args)} />`
   })
-};
+});
 
-export const NonModal: Story = {
+export const NonModal = meta.story({
   args: { modal: false },
   render: args => ({
     props: args,
     template: `<drgn-dynamic-dialog-demo ${argsToTemplate(args)} />`
   })
-};
+});
 
-export const WithResult: Story = {
+export const WithResult = meta.story({
   render: args => ({
     props: args,
     template: `<drgn-dynamic-dialog-demo ${argsToTemplate({ ...args, description: undefined })} />`
@@ -266,13 +272,13 @@ export const WithResult: Story = {
       });
     });
   }
-};
+});
 
 /**
  * Demonstrates live two-way synchronization between a host signal and a non-modal dialog body via
  * `config.inputs` and `config.outputs`.
  */
-export const ReactiveInputs: Story = {
+export const ReactiveInputs = meta.story({
   render: () => ({
     template: `<drgn-dynamic-dialog-reactive-demo />`
   }),
@@ -308,4 +314,4 @@ export const ReactiveInputs: Story = {
       });
     });
   }
-};
+});

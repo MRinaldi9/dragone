@@ -1,7 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/angular-vite';
-
 import type { StatusType } from '@dragone/ui/utils';
 
+import preview from '../../../../../.storybook/preview';
 import { Tag } from './tag';
 
 type TagStory = Tag & {
@@ -9,7 +8,7 @@ type TagStory = Tag & {
   status: StatusType;
 };
 
-const meta: Meta<TagStory> = {
+const meta = preview.type<{ args: Partial<Omit<TagStory, keyof Tag>> }>().meta({
   title: 'Dragone/UI/Tag',
   component: Tag,
   tags: ['autodocs'],
@@ -32,12 +31,9 @@ const meta: Meta<TagStory> = {
       description: 'Contenuto testuale del tag (1-2 parole)'
     }
   }
-};
+});
 
-export default meta;
-type Story = StoryObj<TagStory>;
-
-export const Neutral: Story = {
+export const Neutral = meta.story({
   args: {
     content: 'Dragone',
     status: 'neutral'
@@ -46,9 +42,9 @@ export const Neutral: Story = {
     props: args,
     template: `<drgn-tag [status]="status" [ariaLabel]="ariaLabel">{{ content }}</drgn-tag>`
   })
-};
+});
 
-export const Info: Story = {
+export const Info = meta.story({
   args: {
     content: 'Info',
     status: 'info'
@@ -57,9 +53,9 @@ export const Info: Story = {
     props: args,
     template: `<drgn-tag [status]="status" [ariaLabel]="ariaLabel">{{ content }}</drgn-tag>`
   })
-};
+});
 
-export const Success: Story = {
+export const Success = meta.story({
   args: {
     content: 'Success',
     status: 'success'
@@ -68,9 +64,9 @@ export const Success: Story = {
     props: args,
     template: `<drgn-tag [status]="status" [ariaLabel]="ariaLabel">{{ content }}</drgn-tag>`
   })
-};
+});
 
-export const Warning: Story = {
+export const Warning = meta.story({
   args: {
     content: 'Warning',
     status: 'warning'
@@ -79,9 +75,9 @@ export const Warning: Story = {
     props: args,
     template: `<drgn-tag [status]="status" [ariaLabel]="ariaLabel">{{ content }}</drgn-tag>`
   })
-};
+});
 
-export const Alert: Story = {
+export const Alert = meta.story({
   args: {
     content: 'Danger',
     status: 'danger'
@@ -90,9 +86,9 @@ export const Alert: Story = {
     props: args,
     template: `<drgn-tag [status]="status" [ariaLabel]="ariaLabel">{{ content }}</drgn-tag>`
   })
-};
+});
 
-export const WithAriaLabel: Story = {
+export const WithAriaLabel = meta.story({
   args: {
     content: 'Nuovo',
     status: 'info',
@@ -102,9 +98,9 @@ export const WithAriaLabel: Story = {
     props: args,
     template: `<drgn-tag [status]="status" [ariaLabel]="ariaLabel">{{ content }}</drgn-tag>`
   })
-};
+});
 
-export const AllVariants: Story = {
+export const AllVariants = meta.story({
   render: () => ({
     template: `
       <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
@@ -116,4 +112,4 @@ export const AllVariants: Story = {
       </div>
     `
   })
-};
+});

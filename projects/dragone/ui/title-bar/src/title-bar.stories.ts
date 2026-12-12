@@ -6,11 +6,12 @@ import {
   faSolidShareNodes,
   faSolidTrash
 } from '@ng-icons/font-awesome/solid';
-import { argsToTemplate, moduleMetadata, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
 import type { LayoutType, ThemeType } from '@dragone/ui/utils';
 
+import preview from '../../../../../.storybook/preview';
 import { TitleBar, type TitleBarActionItem } from './title-bar';
 
 type TitleBarStory = TitleBar & {
@@ -34,7 +35,7 @@ const ACTION_STATES: TitleBarActionItem[] = [
   { label: 'Elimina', icon: 'faSolidTrash', disabled: true }
 ];
 
-const meta: Meta<TitleBarStory> = {
+const meta = preview.type<{ args: Partial<Omit<TitleBarStory, keyof TitleBar>> }>().meta({
   title: 'Dragone/UI/TitleBar',
   component: TitleBar,
   tags: ['autodocs'],
@@ -137,12 +138,8 @@ const meta: Meta<TitleBarStory> = {
       />
     `
   })
-};
-
-export default meta;
-type Story = StoryObj<TitleBarStory>;
-
-const DesktopTemplate: Story = {
+});
+const DesktopTemplate = meta.story({
   play: async ({ canvasElement, args, step }) => {
     const canvas = within(canvasElement);
 
@@ -152,25 +149,23 @@ const DesktopTemplate: Story = {
       await expect(args.onAction).toHaveBeenCalledWith(args.actions[0]);
     });
   }
-};
+});
 
-export const DesktopLight: Story = {
-  ...DesktopTemplate,
+export const DesktopLight = DesktopTemplate.extend({
   args: {
     theme: 'light',
     layout: 'desktop'
   }
-};
+});
 
-export const DesktopDark: Story = {
-  ...DesktopTemplate,
+export const DesktopDark = DesktopTemplate.extend({
   args: {
     theme: 'dark',
     layout: 'desktop'
   }
-};
+});
 
-export const MobileStandard: Story = {
+export const MobileStandard = meta.story({
   args: {
     theme: 'light',
     layout: 'mobile',
@@ -185,9 +180,9 @@ export const MobileStandard: Story = {
       await expect(args.onAction).toHaveBeenCalledWith(args.actions[0]);
     });
   }
-};
+});
 
-export const MobileCollapsedLight: Story = {
+export const MobileCollapsedLight = meta.story({
   args: {
     theme: 'light',
     layout: 'mobile'
@@ -208,9 +203,9 @@ export const MobileCollapsedLight: Story = {
       await expect(body.getByRole('menu')).not.toBeInTheDocument();
     });
   }
-};
+});
 
-export const MobileCollapsedDark: Story = {
+export const MobileCollapsedDark = meta.story({
   args: {
     theme: 'dark',
     layout: 'mobile'
@@ -230,9 +225,9 @@ export const MobileCollapsedDark: Story = {
       await expect(canvas.getByRole('button', { name: 'Altre azioni' })).toHaveFocus();
     });
   }
-};
+});
 
-const ActionStatesTemplate: Story = {
+const ActionStatesTemplate = meta.story({
   play: async ({ canvasElement, args, step }) => {
     const canvas = within(canvasElement);
 
@@ -250,22 +245,20 @@ const ActionStatesTemplate: Story = {
       await expect(args.onAction).toHaveBeenCalledWith(args.actions[1]);
     });
   }
-};
+});
 
-export const ActionStatesLight: Story = {
-  ...ActionStatesTemplate,
+export const ActionStatesLight = ActionStatesTemplate.extend({
   args: {
     theme: 'light',
     layout: 'desktop',
     actions: ACTION_STATES
   }
-};
+});
 
-export const ActionStatesDark: Story = {
-  ...ActionStatesTemplate,
+export const ActionStatesDark = ActionStatesTemplate.extend({
   args: {
     theme: 'dark',
     layout: 'desktop',
     actions: ACTION_STATES
   }
-};
+});

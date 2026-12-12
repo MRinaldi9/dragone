@@ -1,11 +1,12 @@
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { faSolidEllipsis, faSolidFileLines } from '@ng-icons/font-awesome/solid';
-import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { moduleMetadata } from '@storybook/angular-vite';
 import { expect } from 'storybook/test';
 
 import { Button } from '@dragone/ui/button';
 import type { LayoutType } from '@dragone/ui/utils';
 
+import preview from '../../../../../.storybook/preview';
 import { Card } from './card';
 import { CardBody } from './card-body/card-body';
 import { CardFooter } from './card-footer/card-footer';
@@ -15,7 +16,7 @@ import { CardTitle } from './card-title/card-title';
 
 type CardTypographyStoryArgs = Card & { theme: 'light' | 'dark'; layout: LayoutType };
 
-const meta: Meta<CardTypographyStoryArgs> = {
+const meta = preview.type<{ args: Partial<Omit<CardTypographyStoryArgs, keyof Card>> }>().meta({
   title: 'Dragone/UI/Card/Typography',
   component: Card,
   tags: ['autodocs'],
@@ -50,10 +51,7 @@ const meta: Meta<CardTypographyStoryArgs> = {
       providers: [provideIcons({ faSolidEllipsis, faSolidFileLines })]
     })
   ]
-};
-
-export default meta;
-type Story = StoryObj<CardTypographyStoryArgs>;
+});
 
 /**
  * Typography casistiche: text-focused cards showing the type treatments (plain title exposed as
@@ -86,7 +84,7 @@ const processBody = `
   </drgn-card-footer>
 `;
 
-export const Process: Story = {
+export const Process = meta.story({
   args: { type: 'process', layout: 'desktop', theme: 'light' },
   render: args => ({
     props: args,
@@ -101,9 +99,9 @@ export const Process: Story = {
     await expect(canvas.getByRole('button', { name: 'Text' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Altre azioni' })).toBeVisible();
   }
-};
+});
 
-export const ProcessMobile: Story = {
+export const ProcessMobile = meta.story({
   args: { type: 'process', layout: 'mobile', theme: 'light' },
   render: args => ({
     props: args,
@@ -117,9 +115,9 @@ export const ProcessMobile: Story = {
     await expect(canvas.getByRole('heading', { name: 'Titolo della card' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Text' })).toBeVisible();
   }
-};
+});
 
-export const Dark: Story = {
+export const Dark = meta.story({
   args: { type: 'process', layout: 'desktop', theme: 'dark' },
   render: args => ({
     props: args,
@@ -134,4 +132,4 @@ export const Dark: Story = {
     await expect(canvas.getByRole('button', { name: 'Text' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Altre azioni' })).toBeVisible();
   }
-};
+});

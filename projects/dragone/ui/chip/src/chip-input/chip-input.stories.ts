@@ -1,10 +1,10 @@
 import { faSolidUser } from '@ng-icons/font-awesome/solid';
-import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { fn } from 'storybook/test';
 
+import preview from '../../../../../../.storybook/preview';
 import { ChipInput } from './chip-input';
 
-const meta: Meta<ChipInput> = {
+const meta = preview.meta({
   title: 'Dragone/UI/Chip/Input',
   component: ChipInput,
   tags: ['autodocs'],
@@ -46,21 +46,18 @@ const meta: Meta<ChipInput> = {
       ></drgn-chip-input>
     `
   })
-};
+});
 
-export default meta;
-type Story = StoryObj<ChipInput>;
+export const Default = meta.story();
 
-export const Default: Story = {};
-
-export const WithIcon: Story = {
+export const WithIcon = meta.story({
   args: {
     icon: faSolidUser
   }
-};
+});
 
-export const LongLabel: Story = {
+export const LongLabel = meta.story({
   args: {
     label: 'Richiesta assistenza previdenziale'
   }
-};
+});

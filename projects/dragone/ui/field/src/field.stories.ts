@@ -1,9 +1,10 @@
 import { Component, input, signal } from '@angular/core';
 import { form, FormField as FormSignal, required } from '@angular/forms/signals';
-import { argsToTemplate, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { argsToTemplate } from '@storybook/angular-vite';
 
 import { Checkbox } from '@dragone/ui/checkbox';
 
+import preview from '../../../../../.storybook/preview';
 import { Field } from './field';
 
 @Component({
@@ -24,7 +25,7 @@ class FormFieldStory {
   });
 }
 
-const meta: Meta<FormFieldStory & { darkMode: boolean }> = {
+const meta = preview.type<{ args: { darkMode?: boolean } }>().meta({
   title: 'Dragone/UI/FormField',
   component: FormFieldStory,
   tags: ['autodocs'],
@@ -41,19 +42,16 @@ const meta: Meta<FormFieldStory & { darkMode: boolean }> = {
     required: true,
     inline: true
   }
-};
+});
 
-export default meta;
-type Story = StoryObj<FormFieldStory & { darkMode: boolean }>;
-
-export const Default: Story = {
+export const Default = meta.story({
   render: args => ({
     props: args,
     template: `
       <drgn-form-field-story  ${argsToTemplate(args, { exclude: ['darkMode'] })} />
     `
   })
-};
+});
 
 // Export const WithError: Story = {
 //   render: args => ({

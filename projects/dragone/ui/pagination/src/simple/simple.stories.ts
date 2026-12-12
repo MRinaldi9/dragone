@@ -1,6 +1,7 @@
-import { argsToTemplate, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { argsToTemplate } from '@storybook/angular-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
+import preview from '../../../../../../.storybook/preview';
 import { Simple } from './simple';
 
 type PaginationStory = Simple & {
@@ -10,7 +11,7 @@ type PaginationStory = Simple & {
   pageChange: (value: number) => void;
 };
 
-const meta: Meta<PaginationStory> = {
+const meta = preview.type<{ args: Partial<Omit<PaginationStory, keyof Simple>> }>().meta({
   title: 'Dragone/UI/Pagination/Simple',
   component: Simple,
   tags: ['autodocs'],
@@ -72,13 +73,9 @@ const meta: Meta<PaginationStory> = {
     // controlled state and the strip would emit without ever moving.
     template: `<drgn-pagination-simple [(page)]="page" ${argsToTemplate(args, { exclude: ['page'] })} />`
   })
-};
+});
 
-export default meta;
-
-type Story = StoryObj<PaginationStory>;
-
-export const Default: Story = {
+export const Default = meta.story({
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('button', { name: 'Pagina 3' }));
@@ -90,9 +87,9 @@ export const Default: Story = {
       'page'
     );
   }
-};
+});
 
-export const ManyPages: Story = {
+export const ManyPages = meta.story({
   args: { page: 21, pageCount: 42 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -101,16 +98,16 @@ export const ManyPages: Story = {
       'page'
     );
   }
-};
+});
 
-export const NavOnly: Story = {
+export const NavOnly = meta.story({
   args: { page: 2, pageCount: 3, showPages: false }
-};
+});
 
-export const PagesOnly: Story = {
+export const PagesOnly = meta.story({
   args: { showNav: false }
-};
+});
 
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: { disabled: true }
-};
+});

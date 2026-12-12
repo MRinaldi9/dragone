@@ -1,11 +1,7 @@
-import type { StorybookConfig } from '@storybook/angular-vite';
+import { defineMain } from '@storybook/angular-vite/node';
 
-const config: StorybookConfig = {
-  addons: ['@storybook/addon-docs', '@storybook/addon-a11y'],
+export default defineMain({
   framework: '@storybook/angular-vite',
-  features: {
-    experimentalDocgenServer: true
-  },
   stories: ['../projects/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
   async viteFinal(viteConfig) {
     const { mergeConfig } = await import('vite');
@@ -17,5 +13,4 @@ const config: StorybookConfig = {
       }
     });
   }
-};
-export default config;
+});

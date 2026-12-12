@@ -1,8 +1,9 @@
-import { argsToTemplate, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { argsToTemplate } from '@storybook/angular-vite';
 import { fn } from 'storybook/test';
 
 import type { LayoutType, StatusType } from '@dragone/ui/utils';
 
+import preview from '../../../../../.storybook/preview';
 import { Alert } from './alert';
 
 type AlertStory = Alert & {
@@ -12,7 +13,7 @@ type AlertStory = Alert & {
   layout: LayoutType;
 };
 
-const meta: Meta<AlertStory> = {
+const meta = preview.type<{ args: Partial<Omit<AlertStory, keyof Alert>> }>().meta({
   title: 'Dragone/UI/Alert',
   component: Alert,
   tags: ['autodocs'],
@@ -72,12 +73,9 @@ const meta: Meta<AlertStory> = {
       control: false
     }
   }
-};
+});
 
-export default meta;
-type Story = StoryObj<AlertStory>;
-
-export const Info: Story = {
+export const Info = meta.story({
   args: {
     title: 'This is an alert title',
     ctaText: 'CTA'
@@ -91,4 +89,4 @@ export const Info: Story = {
         </drgn-alert>
     `
   })
-};
+});

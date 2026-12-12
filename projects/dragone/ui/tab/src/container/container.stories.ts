@@ -1,11 +1,12 @@
 import { provideIcons } from '@ng-icons/core';
 import { faSolidBell, faSolidGear, faSolidUser } from '@ng-icons/font-awesome/solid';
-import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { moduleMetadata } from '@storybook/angular-vite';
 import { expect, userEvent, within } from 'storybook/test';
 
+import preview from '../../../../../../.storybook/preview';
 import { Tab, TabContainer, TabLazyContent } from '../../public-api';
 
-const meta: Meta<TabContainer> = {
+const meta = preview.meta({
   title: 'Dragone/UI/Tab',
   component: TabContainer,
   tags: ['autodocs'],
@@ -15,12 +16,9 @@ const meta: Meta<TabContainer> = {
       providers: [provideIcons({ faSolidUser, faSolidGear, faSolidBell })]
     })
   ]
-};
+});
 
-export default meta;
-type Story = StoryObj<TabContainer>;
-
-export const Default: Story = {
+export const Default = meta.story({
   render: () => ({
     template: `
       <drgn-tab-container>
@@ -57,9 +55,9 @@ export const Default: Story = {
     );
     await expect(firstTab).toHaveAttribute('aria-selected', 'false');
   }
-};
+});
 
-export const TwoWayValue: Story = {
+export const TwoWayValue = meta.story({
   render: () => ({
     props: { selected: 'second' },
     template: `
@@ -102,9 +100,9 @@ export const TwoWayValue: Story = {
     await expect(canvas.getByRole('tabpanel', { name: 'Third' })).toBeVisible();
     expect(canvas.queryByRole('tabpanel', { name: 'Second' })).toBeNull();
   }
-};
+});
 
-export const EagerContent: Story = {
+export const EagerContent = meta.story({
   render: () => ({
     template: `
       <drgn-tab-container>
@@ -136,9 +134,9 @@ export const EagerContent: Story = {
     await expect(canvas.getByTestId('eager-story-first')).toBeVisible();
     expect(canvas.getByTestId('eager-story-second')).toBe(secondMount);
   }
-};
+});
 
-export const LazyContent: Story = {
+export const LazyContent = meta.story({
   render: () => ({
     template: `
       <drgn-tab-container>
@@ -172,9 +170,9 @@ export const LazyContent: Story = {
 
     expect(secondMount).not.toBe(firstMount);
   }
-};
+});
 
-export const MixedContent: Story = {
+export const MixedContent = meta.story({
   render: () => ({
     template: `
       <drgn-tab-container>
@@ -205,9 +203,9 @@ export const MixedContent: Story = {
     await expect(canvas.getByTestId('mixed-eager')).toBeVisible();
     await expect(canvas.queryByTestId('mixed-lazy')).not.toBeInTheDocument();
   }
-};
+});
 
-export const WithIcons: Story = {
+export const WithIcons = meta.story({
   render: () => ({
     template: `
       <drgn-tab-container>
@@ -238,18 +236,21 @@ export const WithIcons: Story = {
     for (const iconHost of iconHosts) {
       const svg = iconHost.querySelector('svg');
       expect(svg).not.toBeNull();
+      if (!svg) {
+        throw new Error('Expected the tab icon to render an svg');
+      }
       const hostRect = iconHost.getBoundingClientRect();
       const svgRect = svg.getBoundingClientRect();
       expect(Math.abs(svgRect.top - hostRect.top)).toBeLessThanOrEqual(1);
       expect(Math.abs(svgRect.bottom - hostRect.bottom)).toBeLessThanOrEqual(1);
     }
   }
-};
+});
 
 const profileSvg =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="5" r="3"></circle><path d="M2 14c0-3 3-5 6-5s6 2 6 5"></path></svg>';
 
-export const WithCustomSvgIcon: Story = {
+export const WithCustomSvgIcon = meta.story({
   render: () => ({
     props: { profileSvg },
     template: `
@@ -269,14 +270,17 @@ export const WithCustomSvgIcon: Story = {
     const iconHost = canvas.getByTestId('tab-icon');
     const svg = iconHost.querySelector('svg');
     expect(svg).not.toBeNull();
+    if (!svg) {
+      throw new Error('Expected the tab icon to render an svg');
+    }
     const hostRect = iconHost.getBoundingClientRect();
     const svgRect = svg.getBoundingClientRect();
     expect(Math.abs(svgRect.top - hostRect.top)).toBeLessThanOrEqual(1);
     expect(Math.abs(svgRect.bottom - hostRect.bottom)).toBeLessThanOrEqual(1);
   }
-};
+});
 
-export const Disabled: Story = {
+export const Disabled = meta.story({
   render: () => ({
     template: `
       <drgn-tab-container>
@@ -301,9 +305,9 @@ export const Disabled: Story = {
     await expect(secondTab).toHaveAttribute('aria-selected', 'true');
     await expect(firstTab).toHaveAttribute('aria-selected', 'false');
   }
-};
+});
 
-export const Vertical: Story = {
+export const Vertical = meta.story({
   render: () => ({
     template: `
       <drgn-tab-container orientation="vertical">
@@ -332,9 +336,9 @@ export const Vertical: Story = {
     await userEvent.keyboard('{End}');
     await expect(canvas.getByRole('tab', { name: 'Third' })).toHaveFocus();
   }
-};
+});
 
-export const HorizontalKeyboard: Story = {
+export const HorizontalKeyboard = meta.story({
   render: () => ({
     template: `
       <drgn-tab-container>
@@ -365,9 +369,9 @@ export const HorizontalKeyboard: Story = {
     await userEvent.keyboard('{Home}');
     await expect(alpha).toHaveFocus();
   }
-};
+});
 
-export const ProgrammaticSelect: Story = {
+export const ProgrammaticSelect = meta.story({
   render: () => ({
     props: { selected: undefined as string | undefined },
     template: `
@@ -401,9 +405,9 @@ export const ProgrammaticSelect: Story = {
     );
     await expect(canvas.getByTestId('story-selected')).toHaveTextContent('Selected: third');
   }
-};
+});
 
-export const AriaLabel: Story = {
+export const AriaLabel = meta.story({
   render: () => ({
     template: `
       <drgn-tab-container ariaLabel="Settings sections">
@@ -418,4 +422,4 @@ export const AriaLabel: Story = {
 
     await expect(canvas.getByRole('tablist')).toHaveAttribute('aria-label', 'Settings sections');
   }
-};
+});

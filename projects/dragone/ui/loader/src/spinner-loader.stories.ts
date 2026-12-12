@@ -1,9 +1,10 @@
 import { Component, signal } from '@angular/core';
-import { argsToTemplate, moduleMetadata, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
 import { expect, waitFor } from 'storybook/test';
 
 import { Announcer, injectAnnouncerState, sleep } from '@dragone/ui/utils';
 
+import preview from '../../../../../.storybook/preview';
 import { Busy } from './busy/busy';
 import { LoaderOverlay } from './overlay/loader-overlay';
 import { Spinner } from './spinner/spinner';
@@ -40,7 +41,7 @@ class LoaderCompleteDemo {
   }
 }
 
-const meta: Meta<Spinner> = {
+const meta = preview.meta({
   title: 'Dragone/UI/Loader',
   component: Spinner,
   tags: ['autodocs'],
@@ -77,12 +78,9 @@ const meta: Meta<Spinner> = {
       }
     }
   }
-};
+});
 
-export default meta;
-type Story = StoryObj<Spinner>;
-
-export const Default: Story = {
+export const Default = meta.story({
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('status', { name: 'Caricamento in corso' })).toBeVisible();
   },
@@ -90,9 +88,9 @@ export const Default: Story = {
     props: args,
     template: ` <drgn-spinner ${argsToTemplate(args)} /> `
   })
-};
+});
 
-export const CustomLabel: Story = {
+export const CustomLabel = meta.story({
   args: {
     label: 'Salvataggio bozza'
   },
@@ -100,9 +98,9 @@ export const CustomLabel: Story = {
     props: args,
     template: ` <drgn-spinner ${argsToTemplate(args)} /> `
   })
-};
+});
 
-export const Sizes: Story = {
+export const Sizes = meta.story({
   render: () => ({
     template: `
       <div style="display: flex; align-items: center; gap: 2rem;">
@@ -112,9 +110,9 @@ export const Sizes: Story = {
       </div>
     `
   })
-};
+});
 
-export const Overlay: Story = {
+export const Overlay = meta.story({
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('status', { name: 'Caricamento in corso' })).toBeVisible();
     await expect(document.body.style.overflow).toBe('hidden');
@@ -132,9 +130,9 @@ export const Overlay: Story = {
       <drgn-loader-overlay ${argsToTemplate(args)} />
     `
   })
-};
+});
 
-export const LoadingComplete: Story = {
+export const LoadingComplete = meta.story({
   parameters: {
     docs: {
       description: {
@@ -157,4 +155,4 @@ export const LoadingComplete: Story = {
   render: () => ({
     template: ` <drgn-loader-complete-demo /> `
   })
-};
+});

@@ -1,10 +1,11 @@
 import { Directive, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
-import { argsToTemplate, moduleMetadata, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { Field } from '@dragone/ui/field';
 
+import preview from '../../../../../.storybook/preview';
 import { Searchbar } from './searchbar';
 
 @Directive({
@@ -19,7 +20,7 @@ type SearchbarStory = Searchbar & { darkMode: boolean };
 
 const suggestions = ['Relazionale', 'Relazione', 'Relazioni', 'Relazioni industriali'];
 
-const meta: Meta<SearchbarStory> = {
+const meta = preview.type<{ args: Partial<Omit<SearchbarStory, keyof Searchbar>> }>().meta({
   title: 'Dragone/UI/Searchbar',
   component: Searchbar,
   tags: ['autodocs'],
@@ -124,12 +125,9 @@ const meta: Meta<SearchbarStory> = {
     props: args,
     template: `<drgn-searchbar ${argsToTemplate(args, { exclude: ['darkMode'] })} />`
   })
-};
+});
 
-export default meta;
-type Story = StoryObj<SearchbarStory>;
-
-export const Default: Story = {
+export const Default = meta.story({
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const input = canvas.getByRole('searchbox');
@@ -145,9 +143,9 @@ export const Default: Story = {
     await expect(args.clearValue).toHaveBeenCalled();
     await expect(args.valueChange).toHaveBeenCalledWith('');
   }
-};
+});
 
-export const Autocomplete: Story = {
+export const Autocomplete = meta.story({
   args: {
     suggestions
   },
@@ -159,9 +157,9 @@ export const Autocomplete: Story = {
     await userEvent.keyboard('{Enter}');
     await expect(args.suggestionSelected).toHaveBeenCalledWith('Relazionale');
   }
-};
+});
 
-export const WithField: Story = {
+export const WithField = meta.story({
   render: args => ({
     props: args,
     template: `
@@ -187,9 +185,9 @@ export const WithField: Story = {
     await expect(input).toHaveValue('Pensione');
     await expect(args.valueChange).toHaveBeenCalledWith('Pensione');
   }
-};
+});
 
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: {
     disabled: true
   },
@@ -203,4 +201,4 @@ export const Disabled: Story = {
     await expect(input).toHaveValue('');
     await expect(args.valueChange).not.toHaveBeenCalled();
   }
-};
+});

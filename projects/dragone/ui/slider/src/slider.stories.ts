@@ -1,10 +1,11 @@
 import { Directive, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
-import { argsToTemplate, moduleMetadata, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { Field } from '@dragone/ui/field';
 
+import preview from '../../../../../.storybook/preview';
 import { Slider } from './slider';
 
 @Directive({
@@ -19,7 +20,14 @@ type SliderStory = Slider & {
   darkMode: boolean;
 };
 
-const meta: Meta<SliderStory> = {
+type SliderArgs = Partial<Omit<SliderStory, keyof Slider>> & {
+  min?: number;
+  max?: number;
+  step?: number;
+  disabled?: boolean;
+};
+
+const meta = preview.type<{ args: SliderArgs }>().meta({
   title: 'Dragone/UI/Slider',
   component: Slider,
   tags: ['autodocs'],
@@ -126,13 +134,10 @@ const meta: Meta<SliderStory> = {
     props: args,
     template: `<drgn-slider ${argsToTemplate(args, { exclude: ['darkMode'] })} />`
   })
-};
-
-export default meta;
-type Story = StoryObj<SliderStory>;
+});
 
 /** Slider con i valori predefiniti del contratto: track, range, thumb, label e spinbutton laterale. */
-export const Default: Story = {
+export const Default = meta.story({
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
@@ -151,10 +156,10 @@ export const Default: Story = {
     await expect(canvas.getByTestId('slider-step-up')).toBeInTheDocument();
     await expect(canvas.getByTestId('slider-step-down')).toBeInTheDocument();
   }
-};
+});
 
 /** Slider posizionato a metà range: thumb, spinbutton e range riflettono il valore 50. */
-export const WithValue: Story = {
+export const WithValue = meta.story({
   args: { value: 50 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -163,10 +168,10 @@ export const WithValue: Story = {
     await expect(canvas.getByRole('spinbutton')).toHaveValue('50');
     await expect(canvas.getByTestId('slider-range')).toBeInTheDocument();
   }
-};
+});
 
 /** Navigazione da tastiera sul thumb: frecce, Shift+frecce, Home e End. */
-export const KeyboardNavigation: Story = {
+export const KeyboardNavigation = meta.story({
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const thumb = canvas.getByRole('slider');
@@ -189,10 +194,10 @@ export const KeyboardNavigation: Story = {
     await expect(thumb).toHaveAttribute('aria-valuenow', '0');
     await expect(spin).toHaveValue('0');
   }
-};
+});
 
 /** Click al centro del track: valore proporzionale 50 e focus spostato sul thumb. */
-export const TrackPointer: Story = {
+export const TrackPointer = meta.story({
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const track = canvas.getByTestId('slider-track');
@@ -204,13 +209,13 @@ export const TrackPointer: Story = {
     await expect(canvas.getByRole('spinbutton')).toHaveValue('50');
     await expect(thumb).toHaveFocus();
   }
-};
+});
 
 /**
  * Spinbutton laterale: digitare un valore in range lo applica, un valore fuori range viene
  * clampato.
  */
-export const SpinbuttonInput: Story = {
+export const SpinbuttonInput = meta.story({
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const spin = canvas.getByRole('spinbutton');
@@ -226,10 +231,10 @@ export const SpinbuttonInput: Story = {
     await expect(spin).toHaveValue('100');
     await expect(thumb).toHaveAttribute('aria-valuenow', '100');
   }
-};
+});
 
 /** Trigger stepper: incrementano e decrementano il valore di uno step. */
-export const Steppers: Story = {
+export const Steppers = meta.story({
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const thumb = canvas.getByRole('slider');
@@ -243,10 +248,10 @@ export const Steppers: Story = {
     await expect(thumb).toHaveAttribute('aria-valuenow', '0');
     await expect(spin).toHaveValue('0');
   }
-};
+});
 
 /** Icona sort divisa: `faSolidSortUp` e `faSolidSortDown` si sovrappongono nel glifo 16x16. */
-export const SplitSortIcons: Story = {
+export const SplitSortIcons = meta.story({
   play: async ({ canvasElement }) => {
     const host = canvasElement.querySelector('drgn-slider');
     expect(host).not.toBeNull();
@@ -296,13 +301,13 @@ export const SplitSortIcons: Story = {
     await expect(canvas.getByTestId('slider-step-up')).toBeInTheDocument();
     await expect(canvas.getByTestId('slider-step-down')).toBeInTheDocument();
   }
-};
+});
 
 /**
  * Pressione a tenuta sugli stepper: ogni tasto scosta solo il proprio glifo (-2px / +2px) e al
  * rilascio entrambi tornano a posto.
  */
-export const StepperPressNudge: Story = {
+export const StepperPressNudge = meta.story({
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const host = canvasElement.querySelector('drgn-slider');
@@ -344,13 +349,13 @@ export const StepperPressNudge: Story = {
     await settleTransition();
     expect(transforms()).toEqual(['none', 'none']);
   }
-};
+});
 
 /**
  * Slider disabilitato: host data-disabled, thumb non tabbabile, spinbutton disabilitato, nessuna
  * modifica.
  */
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: { disabled: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -368,10 +373,10 @@ export const Disabled: Story = {
     await userEvent.keyboard('{ArrowRight}');
     await expect(thumb).toHaveAttribute('aria-valuenow', '0');
   }
-};
+});
 
 /** Slider in sola lettura: thumb ancora focusabile ma le interazioni non cambiano il valore. */
-export const Readonly: Story = {
+export const Readonly = meta.story({
   args: { readonly: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -389,10 +394,10 @@ export const Readonly: Story = {
     await userEvent.keyboard('{ArrowRight}');
     await expect(thumb).toHaveAttribute('aria-valuenow', '0');
   }
-};
+});
 
 /** Ciclo di focus e touch: il touch viene emesso solo quando il focus esce dallo slider. */
-export const FocusAndTouch: Story = {
+export const FocusAndTouch = meta.story({
   render: args => ({
     props: args,
     template: `
@@ -402,7 +407,7 @@ export const FocusAndTouch: Story = {
   }),
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const host = canvasElement.querySelector('drgn-slider');
+    const host = canvasElement.querySelector<HTMLElement>('drgn-slider');
     const thumb = canvas.getByRole('slider');
 
     expect(host).not.toBeNull();
@@ -415,13 +420,13 @@ export const FocusAndTouch: Story = {
     await userEvent.click(canvas.getByTestId('outside'));
     expect(args.touch).toHaveBeenCalledTimes(1);
   }
-};
+});
 
 /**
  * Slider dentro un drgn-field: label e descrizione guidano i nomi accessibili e il valore
  * sincronizzato col form.
  */
-export const WithField: Story = {
+export const WithField = meta.story({
   render: args => ({
     props: args,
     template: `
@@ -457,10 +462,10 @@ export const WithField: Story = {
     await expect(thumb).toHaveAttribute('aria-valuenow', '1');
     await expect(canvas.getByTestId('form-value')).toHaveTextContent('1');
   }
-};
+});
 
 /** Struttura a due colonne: colonna sinistra con track e label, riquadro numerico 100x48 a destra. */
-export const TwoColumnLayout: Story = {
+export const TwoColumnLayout = meta.story({
   play: async ({ canvasElement }) => {
     const host = canvasElement.querySelector('drgn-slider');
     expect(host).not.toBeNull();
@@ -480,10 +485,10 @@ export const TwoColumnLayout: Story = {
     const thumb = within(canvasElement).getByRole('slider');
     expect((progress as HTMLElement).contains(thumb)).toBe(true);
   }
-};
+});
 
 /** Slider non valido e toccato: data-invalid sull'host e aria-invalid su thumb e spinbutton. */
-export const InvalidAndTouched: Story = {
+export const InvalidAndTouched = meta.story({
   args: { invalid: true, touched: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -495,13 +500,13 @@ export const InvalidAndTouched: Story = {
     await expect(canvas.getByRole('slider')).toHaveAttribute('aria-invalid', 'true');
     await expect(canvas.getByRole('spinbutton')).toHaveAttribute('aria-invalid', 'true');
   }
-};
+});
 
 /**
  * Stati visivi Sirio: hover del riquadro numerico verso la tinta hover e focus-within verso la
  * tinta focus con doppio anello.
  */
-export const VisualStates: Story = {
+export const VisualStates = meta.story({
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const host = canvasElement.querySelector('drgn-slider');
@@ -520,10 +525,10 @@ export const VisualStates: Story = {
     );
     expect(getComputedStyle(wrapper as Element).boxShadow).toContain('0px 0px 0px 3px');
   }
-};
+});
 
 /** Vincoli ARIA dello spinbutton laterale: aria-valuemin e aria-valuemax seguono min e max. */
-export const SpinbuttonAriaBounds: Story = {
+export const SpinbuttonAriaBounds = meta.story({
   args: { value: 30, min: 10, max: 90, step: 5 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -538,10 +543,10 @@ export const SpinbuttonAriaBounds: Story = {
     await expect(spin).toHaveAttribute('aria-valuetext', '30');
     await expect(spin).toHaveValue('30');
   }
-};
+});
 
 /** Passaggio da tastiera sullo spinbutton: frecce, Shift+frecce, PageUp e PageDown. */
-export const SpinbuttonKeyboardStepping: Story = {
+export const SpinbuttonKeyboardStepping = meta.story({
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const spin = canvas.getByRole('spinbutton');
@@ -570,4 +575,4 @@ export const SpinbuttonKeyboardStepping: Story = {
     await expect(spin).toHaveValue('0');
     await expect(thumb).toHaveAttribute('aria-valuenow', '0');
   }
-};
+});

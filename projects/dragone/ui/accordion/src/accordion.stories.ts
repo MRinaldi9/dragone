@@ -1,6 +1,7 @@
-import { argsToTemplate, moduleMetadata, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
 import { fn } from 'storybook/test';
 
+import preview from '../../../../../.storybook/preview';
 import { Accordion } from './accordion';
 import { AccordionItem } from './accordion-item/accordion-item';
 
@@ -14,7 +15,7 @@ interface AccordionMeta {
   accordionChange: VoidFunction;
 }
 
-const meta: Meta<AccordionMeta> = {
+const meta = preview.type<{ args: Partial<AccordionMeta> }>().meta({
   title: 'Dragone/UI/Accordion',
   component: Accordion,
   tags: ['autodocs'],
@@ -56,12 +57,9 @@ const meta: Meta<AccordionMeta> = {
     accordionChange: { type: 'function', control: false }
   },
   decorators: [moduleMetadata({ imports: [AccordionItem] })]
-};
+});
 
-export default meta;
-type Story = StoryObj<AccordionMeta>;
-
-export const AccordionSingle: Story = {
+export const AccordionSingle = meta.story({
   render: (args, { globals: { darkMode } }) => {
     const theme = darkMode === 'light' ? 'dark' : 'light';
     return {
@@ -75,8 +73,8 @@ export const AccordionSingle: Story = {
       `
     };
   }
-};
-export const AccordionMultiple: Story = {
+});
+export const AccordionMultiple = meta.story({
   args: {
     type: 'multiple'
   },
@@ -96,4 +94,4 @@ export const AccordionMultiple: Story = {
       `
     };
   }
-};
+});

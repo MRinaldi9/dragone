@@ -1,11 +1,10 @@
-import { argsToTemplate, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { argsToTemplate } from '@storybook/angular-vite';
 import { fn } from 'storybook/test';
 
+import preview from '../../../../../.storybook/preview';
 import { FileUpload } from './file-upload';
 
-type FileUploadStory = FileUpload;
-
-const meta: Meta<FileUploadStory> = {
+const meta = preview.meta({
   title: 'Dragone/UI/File Upload',
   component: FileUpload,
   tags: ['autodocs'],
@@ -48,12 +47,9 @@ const meta: Meta<FileUploadStory> = {
       control: false
     }
   }
-};
+});
 
-export default meta;
-type Story = StoryObj<FileUploadStory>;
-
-export const Default: Story = {
+export const Default = meta.story({
   render: args => ({
     props: args,
     template: `
@@ -64,32 +60,32 @@ export const Default: Story = {
       </div>
     `
   })
-};
+});
 
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: {
     disabled: true
   },
-  render: Default.render
-};
+  render: Default.input.render
+});
 
-export const MultipleFiles: Story = {
+export const MultipleFiles = meta.story({
   args: {
     multiple: true
   },
-  render: Default.render
-};
+  render: Default.input.render
+});
 
-export const ImagesOnly: Story = {
+export const ImagesOnly = meta.story({
   args: {
     fileTypes: ['image/*']
   },
-  render: Default.render
-};
+  render: Default.input.render
+});
 
-export const PdfOnly: Story = {
+export const PdfOnly = meta.story({
   args: {
     fileTypes: ['.pdf']
   },
-  render: Default.render
-};
+  render: Default.input.render
+});

@@ -1,19 +1,20 @@
-import { type Meta, type StoryObj, argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
+import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
 import { provideTooltipConfig } from 'ng-primitives/tooltip';
 import { expect, fn } from 'storybook/test';
 
+import preview from '../../../../../.storybook/preview';
 import { TooltipTrigger } from './tooltip-trigger/tooltip-trigger';
 import { Tooltip } from './tooltip/tooltip';
 
-type TooltipStory = TooltipTrigger & {
-  tooltipContent:
+interface TooltipArgs {
+  tooltipContent?:
     | string
     | { title?: string; body?: string; action?: () => void; actionLabel?: string };
-  darkMode: boolean;
+  darkMode?: boolean;
   tooltipDisabled?: boolean;
-};
+}
 
-const meta: Meta<TooltipStory> = {
+const meta = preview.type<{ args: TooltipArgs }>().meta({
   title: 'Dragone/UI/Tooltip',
   component: Tooltip,
   tags: ['autodocs'],
@@ -46,12 +47,9 @@ const meta: Meta<TooltipStory> = {
       <div class="tooltip-container"></div>
     `
   })
-};
+});
 
-export default meta;
-type Story = StoryObj<TooltipStory>;
-
-export const Default: Story = {
+export const Default = meta.story({
   args: {
     tooltipContent: 'This is a helpful tooltip'
   },
@@ -62,9 +60,9 @@ export const Default: Story = {
     await expect(tooltip).toBeInTheDocument();
     await expect(tooltip).toHaveTextContent('This is a helpful tooltip');
   }
-};
+});
 
-export const WithTitleAndBody: Story = {
+export const WithTitleAndBody = meta.story({
   args: {
     tooltipContent: {
       title: 'Important Information',
@@ -83,9 +81,9 @@ export const WithTitleAndBody: Story = {
       'This tooltip provides additional context about the element.'
     );
   }
-};
+});
 
-export const WithAction: Story = {
+export const WithAction = meta.story({
   args: {
     tooltipContent: {
       title: 'Delete Item',
@@ -109,4 +107,4 @@ export const WithAction: Story = {
     await userEvent.click(actionButton);
     await expect((args.tooltipContent as { action: () => void }).action).toHaveBeenCalled();
   }
-};
+});

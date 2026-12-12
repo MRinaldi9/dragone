@@ -1,6 +1,7 @@
-import { argsToTemplate, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { argsToTemplate } from '@storybook/angular-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
+import preview from '../../../../../../.storybook/preview';
 import { Full } from './full';
 
 type PaginationFullStory = Full & {
@@ -8,7 +9,7 @@ type PaginationFullStory = Full & {
   pageSizeChange: (value: number) => void;
 };
 
-const meta: Meta<PaginationFullStory> = {
+const meta = preview.type<{ args: Partial<Omit<PaginationFullStory, keyof Full>> }>().meta({
   title: 'Dragone/UI/Pagination/Full',
   component: Full,
   tags: ['autodocs'],
@@ -95,13 +96,9 @@ const meta: Meta<PaginationFullStory> = {
       />
     `
   })
-};
+});
 
-export default meta;
-
-type Story = StoryObj<PaginationFullStory>;
-
-export const Default: Story = {
+export const Default = meta.story({
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByTestId('pagination-range')).toHaveTextContent(
@@ -119,29 +116,29 @@ export const Default: Story = {
       '31 - 40 di 100 Elementi'
     );
   }
-};
+});
 
 /** The design's mobile form: the range and the cursor tile only. */
-export const RangeAndNav: Story = {
+export const RangeAndNav = meta.story({
   args: { showPageSize: false, showPageJumper: false }
-};
+});
 
-export const WithoutPageSize: Story = {
+export const WithoutPageSize = meta.story({
   args: { showPageSize: false }
-};
+});
 
-export const WithoutPageJumper: Story = {
+export const WithoutPageJumper = meta.story({
   args: { showPageJumper: false }
-};
+});
 
-export const WithoutNav: Story = {
+export const WithoutNav = meta.story({
   args: { showNav: false }
-};
+});
 
-export const EmptyResultSet: Story = {
+export const EmptyResultSet = meta.story({
   args: { totalItems: 0 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByTestId('pagination-range')).toHaveTextContent('0 - 0 di 0 Elementi');
   }
-};
+});

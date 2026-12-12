@@ -1,24 +1,20 @@
-import { provideRouter, RouterOutlet, withHashLocation } from '@angular/router';
+import { RouterModule, RouterOutlet } from '@angular/router';
 import { faSolidHouse } from '@ng-icons/font-awesome/solid';
-import {
-  applicationConfig,
-  argsToTemplate,
-  type Meta,
-  moduleMetadata,
-  type StoryObj
-} from '@storybook/angular-vite';
+import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
 
+import preview from '../../../../../.storybook/preview';
 import { Breadcrumb } from './breadcrumb';
 import { BreadcrumbItem } from './breadcrumb-item/breadcrumb-item';
 import fakeRoutes from './test.routes';
 
-const meta: Meta<Breadcrumb> = {
+const meta = preview.meta({
   title: 'Dragone/UI/Breadcrumb',
   component: Breadcrumb,
   tags: ['autodocs'],
   decorators: [
-    moduleMetadata({ imports: [BreadcrumbItem, RouterOutlet], providers: [] }),
-    applicationConfig({ providers: [provideRouter(fakeRoutes, withHashLocation())] })
+    moduleMetadata({
+      imports: [BreadcrumbItem, RouterOutlet, RouterModule.forRoot(fakeRoutes, { useHash: true })]
+    })
   ],
   args: {
     breadcrumbs: [
@@ -51,12 +47,9 @@ const meta: Meta<Breadcrumb> = {
   argTypes: {
     breadcrumbs: { control: { type: 'object' } }
   }
-};
+});
 
-export default meta;
-type Story = StoryObj<Breadcrumb>;
-
-export const BreadcrumbDefault: Story = {
+export const BreadcrumbDefault = meta.story({
   render: args => ({
     props: args,
     template: `
@@ -66,4 +59,4 @@ export const BreadcrumbDefault: Story = {
       </div>
     `
   })
-};
+});

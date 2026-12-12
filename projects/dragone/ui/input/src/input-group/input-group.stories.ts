@@ -6,19 +6,21 @@ import {
   faSolidUser,
   faSolidXmark
 } from '@ng-icons/font-awesome/solid';
-import { argsToTemplate, moduleMetadata, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
 
-import { InputText } from '../input-text/input-text';
+import preview from '../../../../../../.storybook/preview';
+import { InputText, type InputValidity } from '../input-text/input-text';
 import { InputGroup } from './input-group';
 
-type InputGroupStory = InputText & {
-  placeholder: string;
-  value: string;
+interface InputGroupArgs {
+  placeholder?: string;
+  value?: string;
   disabled?: boolean;
   darkMode?: boolean;
-};
+  validationState?: InputValidity | null;
+}
 
-const meta: Meta<InputGroupStory> = {
+const meta = preview.type<{ args: InputGroupArgs }>().meta({
   title: 'Dragone/UI/Input Group',
   component: InputGroup,
   tags: ['autodocs'],
@@ -47,12 +49,9 @@ const meta: Meta<InputGroupStory> = {
       options: ['valid', 'invalid', 'warning', null]
     }
   }
-};
+});
 
-export default meta;
-type Story = StoryObj<InputGroupStory>;
-
-export const WithLeadingIcon: Story = {
+export const WithLeadingIcon = meta.story({
   render: args => ({
     props: args,
     template: `
@@ -62,9 +61,9 @@ export const WithLeadingIcon: Story = {
       </drgn-input-group>
     `
   })
-};
+});
 
-export const WithTrailingIcon: Story = {
+export const WithTrailingIcon = meta.story({
   render: args => ({
     props: args,
     template: `
@@ -74,9 +73,9 @@ export const WithTrailingIcon: Story = {
       </drgn-input-group>
     `
   })
-};
+});
 
-export const WithBothIcons: Story = {
+export const WithBothIcons = meta.story({
   render: args => ({
     props: args,
     template: `
@@ -87,9 +86,9 @@ export const WithBothIcons: Story = {
       </drgn-input-group>
     `
   })
-};
+});
 
-export const ErrorState: Story = {
+export const ErrorState = meta.story({
   args: {
     validationState: 'invalid',
     placeholder: 'Invalid input'
@@ -103,9 +102,9 @@ export const ErrorState: Story = {
       </drgn-input-group>
     `
   })
-};
+});
 
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: {
     placeholder: 'Disabled input',
     disabled: true
@@ -119,4 +118,4 @@ export const Disabled: Story = {
       </drgn-input-group>
     `
   })
-};
+});

@@ -1,13 +1,14 @@
-import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { moduleMetadata } from '@storybook/angular-vite';
 import { expect, userEvent, within } from 'storybook/test';
 
+import preview from '../../../../../.storybook/preview';
 import { Dropdown } from './dropdown';
 import { DropdownOption } from './dropdown-option/dropdown-option';
 import { DropdownPortal } from './dropdown-portal/dropdown-portal';
 import { DropdownSearch } from './dropdown-search/dropdown-search';
 import { DropdownTrigger } from './dropdown-trigger/dropdown-trigger';
 
-const meta: Meta<Dropdown> = {
+const meta = preview.meta({
   title: 'Dragone/UI/Dropdown',
   component: Dropdown,
   tags: ['autodocs'],
@@ -16,13 +17,9 @@ const meta: Meta<Dropdown> = {
       imports: [Dropdown, DropdownOption, DropdownPortal, DropdownSearch, DropdownTrigger]
     })
   ]
-};
+});
 
-export default meta;
-
-type Story = StoryObj<Dropdown>;
-
-export const Default: Story = {
+export const Default = meta.story({
   render: () => ({
     props: { selected: undefined as string | undefined },
     template: `
@@ -53,9 +50,9 @@ export const Default: Story = {
 
     await expect(canvas.getByTestId('trigger-value')).toHaveTextContent('b');
   }
-};
+});
 
-export const Scrollable: Story = {
+export const Scrollable = meta.story({
   render: () => ({
     props: {
       selected: undefined as string | undefined,
@@ -82,9 +79,9 @@ export const Scrollable: Story = {
       </button>
     `
   })
-};
+});
 
-export const WithSearch: Story = {
+export const WithSearch = meta.story({
   render: () => ({
     props: {
       selected: undefined as string | undefined,
@@ -138,4 +135,4 @@ export const WithSearch: Story = {
     await userEvent.click(body.getByRole('option', { name: 'Altra voce' }));
     await expect(canvas.getByTestId('trigger-value')).toHaveTextContent('d');
   }
-};
+});

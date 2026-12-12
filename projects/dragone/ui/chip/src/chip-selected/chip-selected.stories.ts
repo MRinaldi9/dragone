@@ -1,5 +1,6 @@
-import { argsToTemplate, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { argsToTemplate } from '@storybook/angular-vite';
 
+import preview from '../../../../../../.storybook/preview';
 import { ChipSelected } from './chip-selected';
 
 type ChipSelectedArgs = ChipSelected & {
@@ -9,7 +10,7 @@ type ChipSelectedArgs = ChipSelected & {
   label: string;
 };
 
-const meta: Meta<ChipSelectedArgs> = {
+const meta = preview.type<{ args: Partial<Omit<ChipSelectedArgs, keyof ChipSelected>> }>().meta({
   title: 'Dragone/UI/Chip/Selected',
   component: ChipSelected,
   tags: ['autodocs'],
@@ -65,32 +66,29 @@ const meta: Meta<ChipSelectedArgs> = {
 			</button>
 		`
   })
-};
-
-export default meta;
-type Story = StoryObj<ChipSelectedArgs>;
+});
 
 /** Chip non selezionata. */
-export const Default: Story = {};
+export const Default = meta.story();
 
 /** Chip selezionata. */
-export const Selected: Story = {
+export const Selected = meta.story({
   args: {
     checked: true
   }
-};
+});
 
 /** Chip disabilitata. */
-export const Disabled: Story = {
+export const Disabled = meta.story({
   args: {
     disabled: true
   }
-};
+});
 
 /** Chip selezionata e disabilitata. */
-export const DisabledSelected: Story = {
+export const DisabledSelected = meta.story({
   args: {
     checked: true,
     disabled: true
   }
-};
+});

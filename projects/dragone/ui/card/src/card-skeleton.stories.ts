@@ -5,12 +5,13 @@ import {
   faSolidFileLines,
   faSolidShareNodes
 } from '@ng-icons/font-awesome/solid';
-import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { moduleMetadata } from '@storybook/angular-vite';
 import { expect } from 'storybook/test';
 
 import { Button } from '@dragone/ui/button';
 import type { LayoutType } from '@dragone/ui/utils';
 
+import preview from '../../../../../.storybook/preview';
 import { Card } from './card';
 import { CardBody } from './card-body/card-body';
 import { CardFooter } from './card-footer/card-footer';
@@ -40,7 +41,7 @@ const cardImports = [
   NgIcon
 ];
 
-const meta: Meta<CardSkeletonStoryArgs> = {
+const meta = preview.type<{ args: Partial<Omit<CardSkeletonStoryArgs, keyof Card>> }>().meta({
   title: 'Dragone/UI/Card/Skeleton',
   component: Card,
   tags: ['autodocs'],
@@ -77,10 +78,7 @@ const meta: Meta<CardSkeletonStoryArgs> = {
       ]
     })
   ]
-};
-
-export default meta;
-type Story = StoryObj<CardSkeletonStoryArgs>;
+});
 
 /**
  * Skeleton casistiche: image cards showing the layout structure (image position, stretched link,
@@ -115,7 +113,7 @@ const portraitBody = (footer: string): string => `
   <drgn-card-footer>${footer}</drgn-card-footer>
 `;
 
-export const Portrait: Story = {
+export const Portrait = meta.story({
   args: { type: 'portrait', layout: 'desktop', theme: 'light' },
   render: args => ({
     props: args,
@@ -136,9 +134,9 @@ export const Portrait: Story = {
     await expect(canvas.getByRole('button', { name: 'Condividi' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Salva nei preferiti' })).toBeVisible();
   }
-};
+});
 
-export const PortraitMobile: Story = {
+export const PortraitMobile = meta.story({
   args: { type: 'portrait', layout: 'mobile', theme: 'light' },
   render: args => ({
     props: args,
@@ -156,9 +154,9 @@ export const PortraitMobile: Story = {
     await expect(canvas.getByRole('link', { name: 'Titolo della card' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Condividi' })).toBeVisible();
   }
-};
+});
 
-export const Landscape: Story = {
+export const Landscape = meta.story({
   args: { type: 'landscape', layout: 'desktop', theme: 'light' },
   render: args => ({
     props: args,
@@ -176,13 +174,13 @@ export const Landscape: Story = {
     await expect(canvas.getByRole('link', { name: 'Titolo della card' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Salva nei preferiti' })).toBeVisible();
   }
-};
+});
 
 /**
  * Skeleton-only composition: no typography helpers, just native elements projected into the
  * skeleton. Use this shape when the consumer owns the text styles.
  */
-export const NativeElements: Story = {
+export const NativeElements = meta.story({
   args: { type: 'portrait', layout: 'desktop', theme: 'light' },
   render: args => ({
     props: args,
@@ -208,4 +206,4 @@ export const NativeElements: Story = {
     await expect(canvas.getByRole('link', { name: 'Titolo della card' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Text' })).toBeVisible();
   }
-};
+});

@@ -1,12 +1,19 @@
-import { type Meta, type StoryObj, argsToTemplate } from '@storybook/angular-vite';
+import { argsToTemplate } from '@storybook/angular-vite';
 
+import preview from '../../../../../.storybook/preview';
 import { InputText } from './input-text/input-text';
 
-type InputProps = HTMLInputElement & {
-  invalid: boolean;
-};
+interface InputArgs {
+  type?: string;
+  placeholder?: string;
+  disabled?: boolean;
+  readOnly?: boolean;
+  required?: boolean;
+  value?: string;
+  invalid?: boolean;
+}
 
-const meta: Meta<InputProps> = {
+const meta = preview.type<{ args: InputArgs }>().meta({
   title: 'Dragone/UI/Input',
   component: InputText,
   tags: ['autodocs'],
@@ -37,12 +44,9 @@ const meta: Meta<InputProps> = {
       description: "Valore dell'input"
     }
   }
-};
+});
 
-export default meta;
-type Story = StoryObj<InputProps>;
-
-export const Default: Story = {
+export const Default = meta.story({
   args: {
     placeholder: 'Inserisci il testo...'
   },
@@ -52,4 +56,4 @@ export const Default: Story = {
       <input drgnInputText ${argsToTemplate(args)}/>
     `
   })
-};
+});

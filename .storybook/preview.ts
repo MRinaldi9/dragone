@@ -1,8 +1,10 @@
-import { componentWrapperDecorator, moduleMetadata, type Preview } from '@storybook/angular-vite';
+import addonA11y from '@storybook/addon-a11y';
+import addonDocs from '@storybook/addon-docs';
+import { componentWrapperDecorator, moduleMetadata, definePreview } from '@storybook/angular-vite';
 
 import { ThemeWrapper } from './theme-wrapper';
 
-const preview: Preview = {
+export default definePreview({
   parameters: {
     docs: {
       codePanel: true
@@ -18,7 +20,6 @@ const preview: Preview = {
     darkMode: {
       name: 'Dark Mode',
       description: 'Global control for enabling dark mode',
-      defaultValue: 'light',
       toolbar: {
         icon: 'sun',
         items: ['light', 'dark'],
@@ -29,7 +30,6 @@ const preview: Preview = {
     ngDevMode: {
       name: 'Angular Dev Mode',
       description: 'Global control for enabling Angular dev mode',
-      defaultValue: 'true',
       toolbar: {
         icon: 'power',
         items: ['true', 'false'],
@@ -47,7 +47,6 @@ const preview: Preview = {
       darkMode,
       ngDevMode
     }))
-  ]
-};
-
-export default preview;
+  ],
+  addons: [addonDocs(), addonA11y()]
+});

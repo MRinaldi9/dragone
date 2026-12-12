@@ -1,6 +1,7 @@
-import { argsToTemplate, moduleMetadata, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
 import { fn } from 'storybook/test';
 
+import preview from '../../../../../.storybook/preview';
 import { RadioGroup } from './radio-group/radio-group';
 import { RadioItem } from './radio-item/radio-item';
 
@@ -12,7 +13,7 @@ type RadioProps = RadioGroup<string> & {
   orientation: 'horizontal' | 'vertical';
 };
 
-const meta: Meta<RadioProps> = {
+const meta = preview.type<{ args: Partial<Omit<RadioProps, keyof RadioGroup<string>>> }>().meta({
   title: 'Dragone/UI/Radio',
   component: RadioGroup,
   tags: ['autodocs'],
@@ -60,12 +61,9 @@ const meta: Meta<RadioProps> = {
       }
     }
   }
-};
+});
 
-export default meta;
-type Story = StoryObj<RadioProps>;
-
-export const Default: Story = {
+export const Default = meta.story({
   render: args => ({
     props: args,
     template: `
@@ -81,9 +79,9 @@ export const Default: Story = {
     orientation: 'vertical',
     touch: fn()
   }
-};
+});
 
-export const Preselected: Story = {
+export const Preselected = meta.story({
   render: args => ({
     props: args,
     template: `
@@ -98,9 +96,9 @@ export const Preselected: Story = {
     value: 'option2',
     disabled: false
   }
-};
+});
 
-export const Disabled: Story = {
+export const Disabled = meta.story({
   render: args => ({
     props: args,
     template: `
@@ -115,9 +113,9 @@ export const Disabled: Story = {
     value: 'option1',
     disabled: true
   }
-};
+});
 
-export const IndividualDisabled: Story = {
+export const IndividualDisabled = meta.story({
   render: args => ({
     props: args,
     template: `
@@ -132,9 +130,9 @@ export const IndividualDisabled: Story = {
     value: '',
     disabled: false
   }
-};
+});
 
-export const WithLongLabels: Story = {
+export const WithLongLabels = meta.story({
   render: args => ({
     props: args,
     template: `
@@ -153,4 +151,4 @@ export const WithLongLabels: Story = {
     value: '',
     disabled: false
   }
-};
+});

@@ -1,18 +1,27 @@
-import { argsToTemplate, type Meta, type StoryObj } from '@storybook/angular-vite';
+import { argsToTemplate } from '@storybook/angular-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
+import preview from '../../../../../.storybook/preview';
 import { Select } from './select';
 
-type SelectStory = Select<string | { label: string; value: string } | number> & {
-  darkMode: boolean;
-  disabled: boolean;
-  id: string;
-  multiple: boolean;
+type SelectValue = string | { label: string; value: string } | number;
+type SelectStoryComponent = new () => Omit<Select<SelectValue>, 'valueChange'> & {
+  valueChange: (value: SelectValue) => void;
 };
+const SelectStory = Select as unknown as SelectStoryComponent;
 
-const meta: Meta<SelectStory> = {
+interface SelectArgs {
+  darkMode?: boolean;
+  disabled?: boolean;
+  id?: string;
+  multiple?: boolean;
+  offset?: number;
+  openChange?: (open: boolean) => void;
+}
+
+const meta = preview.type<{ args: SelectArgs }>().meta({
   title: 'Dragone/UI/Select',
-  component: Select,
+  component: SelectStory,
   tags: ['autodocs'],
   args: {
     disabled: false,
@@ -115,13 +124,9 @@ const meta: Meta<SelectStory> = {
         <drgn-select ${argsToTemplate(args, { exclude: ['darkMode'] })}/>
       `
   })
-};
+});
 
-export default meta;
-
-type Story = StoryObj<SelectStory>;
-
-export const Default: Story = {
+export const Default = meta.story({
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('combobox'));
@@ -133,4 +138,4 @@ export const Default: Story = {
     await expect(args.valueChange).toHaveBeenCalledWith({ label: 'Option 2', value: 'option2' });
     await expect(canvas.getByText('Option 2')).toBeInTheDocument();
   }
-};
+});
