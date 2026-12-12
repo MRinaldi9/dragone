@@ -12,13 +12,14 @@
   },
   "files": [
     "./test-setup.ts",
+    "./styles.d.ts",
     "tests/setup-timer-mode.ts"
   ],
   "include": [
-    "**/*.spec.ts",
-    "**/*.ts"
+    "**/*.spec.ts"
   ],
   "exclude": [
+    "**/*.stories.ts",
     "oxlint.config.ts"
   ]
 }

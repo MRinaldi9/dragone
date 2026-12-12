@@ -7,6 +7,7 @@ import {
   Logger,
   provideLogger,
   Status,
+  TestId,
   Theme,
   type StatusType
 } from '@dragone/ui/utils';
@@ -23,9 +24,10 @@ const SUPPORTED_STATUSES: Record<ButtonSemantic, readonly StatusType[]> = {
 
 @Component({
   selector: 'button[drgnButton],button[drgn-button]',
+  imports: [TestId],
   template: `
     <ng-content select="[slot='leading']" />
-    <span [class]="iconOnly() ? '' : labelClass()">
+    <span drgnTestId="button-label" [class]="iconOnly() ? '' : labelClass()">
       <ng-content />
     </span>
     <ng-content select="[slot='trailing']" />

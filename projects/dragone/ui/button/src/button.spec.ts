@@ -1,6 +1,8 @@
 import { Component, input, output, signal } from '@angular/core';
 import { render } from '@wismaz/vitest-browser-angular';
 
+import { TestId } from '@dragone/ui/utils';
+
 import { Button, type ButtonSize, type ButtonSemantic } from './button';
 
 @Component({
@@ -29,12 +31,12 @@ class TestHostComponent {
 }
 
 @Component({
-  imports: [Button],
+  imports: [Button, TestId],
   template: `
     <button drgnButton>
-      <span slot="leading" class="test-icon">*</span>
+      <span slot="leading" class="test-icon" drgnTestId="button-leading-icon">*</span>
       Dragone
-      <span slot="trailing" class="test-icon">*</span>
+      <span slot="trailing" class="test-icon" drgnTestId="button-trailing-icon">*</span>
     </button>
   `
 })
@@ -74,6 +76,7 @@ describe(Button, () => {
       inputs: { size, isIconOnly, semantic, isDisabled }
     });
     const button = locator.getByRole('button');
+
     await expect.element(button).toBeTruthy();
     await expect.element(button).toHaveAttribute('data-size', 'large');
     await expect.element(button).not.toHaveAttribute('data-icon-only');
@@ -130,15 +133,17 @@ describe(Button, () => {
 
   it('should apply the label class only to the text, not to slot icons', async () => {
     const { locator } = await render(TestHostWithIcons);
-    const button = locator.getByRole('button');
 
     // The text is wrapped in a span carrying the typography class
-    const label = button.locator('span.drgn-label-md-700');
+    const label = locator.getByTestId('button-label');
+
     await expect.element(label).toHaveTextContent('Dragone');
+    await expect.element(label).toHaveClass('drgn-label-md-700');
 
     // Slot icons are not wrapped and do not carry the typography class
-    const leadingIcon = button.locator('[slot="leading"]');
-    const trailingIcon = button.locator('[slot="trailing"]');
+    const leadingIcon = locator.getByTestId('button-leading-icon');
+    const trailingIcon = locator.getByTestId('button-trailing-icon');
+
     await expect.element(leadingIcon).not.toHaveClass('drgn-label-md-700');
     await expect.element(trailingIcon).not.toHaveClass('drgn-label-md-700');
   });
@@ -146,8 +151,10 @@ describe(Button, () => {
   it('should allow overriding the label typography class', async () => {
     const { locator } = await render(TestHostCustomLabel);
 
-    const label = locator.getByRole('button').locator('span.drgn-label-md-600');
+    const label = locator.getByTestId('button-label');
+
     await expect.element(label).toHaveTextContent('Dragone');
+    await expect.element(label).toHaveClass('drgn-label-md-600');
   });
 
   it('should not let the label wrapper add height in icon-only mode', async () => {
@@ -155,12 +162,10 @@ describe(Button, () => {
     const button = locator.getByRole('button');
 
     await expect.element(button).toHaveAttribute('data-icon-only');
+
     await fixture.whenStable();
 
-    const wrapper = fixture.nativeElement.querySelector(
-      'button[data-icon-only] > span'
-    ) as HTMLElement | null;
-    expect(wrapper).not.toBeNull();
-    expect(getComputedStyle(wrapper as HTMLElement).display).toBe('contents');
+    const wrapper = locator.getByTestId('button-label').element();
+    expect(getComputedStyle(wrapper).display).toBe('contents');
   });
 });
