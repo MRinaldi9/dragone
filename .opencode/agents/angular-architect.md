@@ -142,3 +142,4 @@ When `dragone-router` returns:
     3. Exact commands run and their results
     4. Public API / ADR / `CONTEXT.md` impact (or "none")
     5. Residual risks or follow-ups
+  - Whenever a visual Component, story, style, theme, or design token was created, changed, or deleted, always end with: `"Use the /ui-review skill to see the changed components in Storybook"`

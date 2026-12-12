@@ -9,6 +9,8 @@
       "Bash(CI=true pnpm test*)",
       "Bash(pnpm build*)",
       "Bash(pnpm storybook*)",
+      "Bash(npx storybook*)",
+      "Bash(pnpm exec storybook*)",
       "Bash(pnpm exec vitest*)",
       "Bash(CI=true pnpm exec vitest*)",
       "Bash(pnpm exec oxfmt*)",
