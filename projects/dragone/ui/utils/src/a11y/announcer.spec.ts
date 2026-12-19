@@ -2,113 +2,122 @@ import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { Component, type Provider } from '@angular/core';
 import { render } from '@wismaz/vitest-browser-angular';
 
-import { setUpFastForward, setUpManualForward } from '@dragone/ui/tests/setup-timer-mode';
+import { setUpManualForward } from '@dragone/ui/tests/setup-timer-mode';
 
 import { Announcer, injectAnnouncerState, provideAnnouncementDelay } from './announcer';
 
+class LiveAnnouncerFake {
+  readonly messages: string[] = [];
+  clears = 0;
+
+  announce(message: string): Promise<void> {
+    this.messages.push(message);
+    return Promise.resolve();
+  }
+
+  clear(): void {
+    this.clears += 1;
+  }
+}
+
 @Component({
   selector: 'drgn-announcer-host',
-  template: '',
+  template: `
+    <button data-testid="announce" (click)="announcer().announce('Hello')">Announce</button>
+    <button data-testid="announce-interrupt" (click)="announcer().announce('interrupt')">
+      Interrupt
+    </button>
+    <button
+      data-testid="announce-sequence"
+      (click)="announcer().announceSequence(['first', 'second'])"
+    >
+      Sequence
+    </button>
+    <button data-testid="announce-other-sequence" (click)="announcer().announceSequence(['third'])">
+      Other sequence
+    </button>
+    <button data-testid="clear" (click)="announcer().clear()">Clear</button>
+  `,
   hostDirectives: [Announcer]
 })
 class AnnouncerHost {
   readonly announcer = injectAnnouncerState();
 }
 
+async function mountAnnouncer(providers: Provider[] = []) {
+  const liveAnnouncer = new LiveAnnouncerFake();
+
+  const { getByTestId } = await render(AnnouncerHost, {
+    providers: [{ provide: LiveAnnouncer, useValue: liveAnnouncer }, ...providers]
+  });
+
+  return { getByTestId, liveAnnouncer };
+}
+
 describe(Announcer, () => {
-  const liveAnnouncer = {
-    announce: vi.fn<(message: string) => Promise<void>>(),
-    clear: vi.fn<() => void>()
-  };
+  it('announces a single message', async () => {
+    const { getByTestId, liveAnnouncer } = await mountAnnouncer();
 
-  const renderHost = (providers: Provider[] = []) =>
-    render(AnnouncerHost, {
-      providers: [{ provide: LiveAnnouncer, useValue: liveAnnouncer }, ...providers]
-    });
+    await getByTestId('announce').click();
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-    liveAnnouncer.announce.mockReset();
-    liveAnnouncer.clear.mockReset();
+    expect(liveAnnouncer.messages).toEqual(['Hello']);
   });
 
-  it('should announce a single message', async () => {
-    const { componentClassInstance } = await renderHost();
-
-    componentClassInstance.announcer().announce('Hello');
-
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('Hello');
-  });
-
-  it('should announce each message in a sequence, spaced by a delay', async () => {
-    setUpFastForward();
-    const { componentClassInstance } = await renderHost();
-
-    componentClassInstance.announcer().announceSequence(['first', 'second']);
-
-    // The first message is announced synchronously; the rest follow after the delay.
-    expect(liveAnnouncer.announce).toHaveBeenCalledOnce();
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('first');
-
-    // Fast-forward through the delay between messages.
-    await vi.runAllTimersAsync();
-
-    expect(liveAnnouncer.announce).toHaveBeenCalledTimes(2);
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('second');
-  });
-
-  it('should cancel an in-flight sequence when a new announcement is made', async () => {
-    setUpFastForward();
-    const { componentClassInstance } = await renderHost();
-    const announcer = componentClassInstance.announcer();
-
-    announcer.announceSequence(['first', 'second']);
-    announcer.announce('interrupt');
-
-    await vi.runAllTimersAsync();
-
-    expect(liveAnnouncer.announce).toHaveBeenCalledTimes(2);
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('first');
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('interrupt');
-    expect(liveAnnouncer.announce).not.toHaveBeenCalledWith('second');
-  });
-
-  it('should cancel an in-flight sequence when a newer sequence starts', async () => {
-    setUpFastForward();
-    const { componentClassInstance } = await renderHost();
-    const announcer = componentClassInstance.announcer();
-
-    announcer.announceSequence(['first', 'second']);
-    announcer.announceSequence(['third']);
-
-    await vi.runAllTimersAsync();
-
-    expect(liveAnnouncer.announce).toHaveBeenCalledTimes(2);
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('first');
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('third');
-    expect(liveAnnouncer.announce).not.toHaveBeenCalledWith('second');
-  });
-
-  it('should use a custom delay provided via the token', async () => {
-    // Manual mode: the precise delay is the behavior under test.
+  it('announces each message in a sequence, spaced by a delay', async () => {
     setUpManualForward();
-    const { componentClassInstance } = await renderHost([provideAnnouncementDelay(100)]);
+    const { getByTestId, liveAnnouncer } = await mountAnnouncer();
 
-    componentClassInstance.announcer().announceSequence(['first', 'second']);
+    await getByTestId('announce-sequence').click();
+
+    expect(liveAnnouncer.messages).toEqual(['first']);
+
+    await vi.runAllTimersAsync();
+
+    expect(liveAnnouncer.messages).toEqual(['first', 'second']);
+  });
+
+  it('cancels an in-flight sequence when a new announcement is made', async () => {
+    setUpManualForward();
+    const { getByTestId, liveAnnouncer } = await mountAnnouncer();
+
+    await getByTestId('announce-sequence').click();
+    await getByTestId('announce-interrupt').click();
+
+    await vi.runAllTimersAsync();
+
+    expect(liveAnnouncer.messages).toEqual(['first', 'interrupt']);
+  });
+
+  it('cancels an in-flight sequence when a newer sequence starts', async () => {
+    setUpManualForward();
+    const { getByTestId, liveAnnouncer } = await mountAnnouncer();
+
+    await getByTestId('announce-sequence').click();
+    await getByTestId('announce-other-sequence').click();
+
+    await vi.runAllTimersAsync();
+
+    expect(liveAnnouncer.messages).toEqual(['first', 'third']);
+  });
+
+  it('uses the delay provided via provideAnnouncementDelay', async () => {
+    setUpManualForward();
+    const { getByTestId, liveAnnouncer } = await mountAnnouncer([provideAnnouncementDelay(100)]);
+
+    await getByTestId('announce-sequence').click();
 
     await vi.advanceTimersByTimeAsync(99);
-    expect(liveAnnouncer.announce).not.toHaveBeenCalledWith('second');
+    expect(liveAnnouncer.messages).toEqual(['first']);
 
     await vi.advanceTimersByTimeAsync(1);
-    expect(liveAnnouncer.announce).toHaveBeenCalledTimes(2);
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('second');
+    expect(liveAnnouncer.messages).toEqual(['first', 'second']);
   });
 
-  it('should clear the live region', async () => {
-    const { componentClassInstance } = await renderHost();
+  it('clears the live region', async () => {
+    const { getByTestId, liveAnnouncer } = await mountAnnouncer();
 
-    componentClassInstance.announcer().clear();
+    await getByTestId('clear').click();
 
-    expect(liveAnnouncer.clear).toHaveBeenCalledOnce();
+    expect(liveAnnouncer.clears).toBe(1);
   });
 });

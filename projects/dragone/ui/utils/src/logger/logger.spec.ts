@@ -1,22 +1,33 @@
-import { Logger } from './logger';
+import { TestBed } from '@angular/core/testing';
+
+import { Logger, provideLogger } from './logger';
+
+function createLogger() {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  onTestFinished(() => vi.restoreAllMocks());
+
+  TestBed.configureTestingModule({
+    providers: [provideLogger('Button')]
+  });
+
+  return { logger: TestBed.inject(Logger), warn, error };
+}
 
 describe(Logger, () => {
-  const noop = () => undefined;
-  const warnSpy = vi.spyOn(console, 'warn').mockImplementation(noop);
-  const errorSpy = vi.spyOn(console, 'error').mockImplementation(noop);
+  it('prefixes warn messages with the component name', () => {
+    const { logger, warn } = createLogger();
 
-  afterEach(() => {
-    warnSpy.mockClear();
-    errorSpy.mockClear();
+    logger.warn('message', { detail: 1 });
+
+    expect(warn).toHaveBeenCalledWith('[Dragone UI] Button: message', { detail: 1 });
   });
 
-  it('should prefix warn messages with the component name', () => {
-    new Logger('Button').warn('message', { detail: 1 });
-    expect(warnSpy).toHaveBeenCalledWith('[Dragone UI] Button: message', { detail: 1 });
-  });
+  it('prefixes error messages with the component name', () => {
+    const { logger, error } = createLogger();
 
-  it('should prefix error messages with the component name', () => {
-    new Logger('Button').error('message');
-    expect(errorSpy).toHaveBeenCalledWith('[Dragone UI] Button: message');
+    logger.error('message');
+
+    expect(error).toHaveBeenCalledWith('[Dragone UI] Button: message');
   });
 });

@@ -2,6 +2,7 @@ import { Component, input, signal } from '@angular/core';
 import { render } from '@wismaz/vitest-browser-angular';
 
 import { Status, type StatusType } from './status';
+
 @Component({
   imports: [Status],
   template: `
@@ -15,21 +16,23 @@ class TestHostComponent {
 }
 
 describe(Status, () => {
-  const status = signal<StatusType>('neutral');
+  it('omits data-status for the neutral default', async () => {
+    const { getByTestId } = await render(TestHostComponent);
+    const section = getByTestId('section');
 
-  afterEach(() => {
-    status.set('neutral');
+    await expect.element(section).toBeInTheDocument();
+    await expect.element(section).not.toHaveAttribute('data-status');
   });
 
-  it('should have a neutral status by default', async () => {
-    const { locator } = await render(TestHostComponent);
-    await expect.element(locator.getByTestId('section')).not.toHaveAttribute('data-status');
-  });
+  it('renders data-status when a non-neutral status is set', async () => {
+    const childStatus = signal<StatusType>('neutral');
+    const { getByTestId } = await render(TestHostComponent, { inputs: { childStatus } });
+    const child = getByTestId('child');
 
-  it('should have a status defined', async () => {
-    const { locator } = await render(TestHostComponent, { inputs: { childStatus: status } });
-    await expect.element(locator.getByTestId('child')).not.toHaveAttribute('data-status');
-    status.set('info');
-    await expect.element(locator.getByTestId('child')).toHaveAttribute('data-status', 'info');
+    await expect.element(child).not.toHaveAttribute('data-status');
+
+    childStatus.set('info');
+
+    await expect.element(child).toHaveAttribute('data-status', 'info');
   });
 });

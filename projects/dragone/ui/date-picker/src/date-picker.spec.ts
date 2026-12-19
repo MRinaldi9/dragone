@@ -1,7 +1,5 @@
-import { Component } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { Component, input } from '@angular/core';
 import { render } from '@wismaz/vitest-browser-angular';
-import { userEvent } from 'vitest/browser';
 
 import { TemporalAdapter } from '@dragone/ui/temporal-adapter';
 
@@ -30,78 +28,78 @@ function nearestEnabledDay(
   }
 }
 
+// State of the day button carrying the roving tabindex, i.e. the grid's focused date.
+function rovingDayState(dayButtons: HTMLElement[]): { day: number; disabled: boolean } {
+  const focused = dayButtons.find(button => button.getAttribute('tabindex') === '0');
+  return {
+    day: Number(focused?.textContent),
+    disabled: focused?.hasAttribute('disabled') ?? true
+  };
+}
+
 @Component({
   imports: [DatePicker],
-  template: `<drgn-date-picker [dateDisabled]="dateDisabled" />`,
+  template: `<drgn-date-picker [dateDisabled]="dateDisabled()" />`,
   providers: [provideDragoneDatePickerConfig({ adapter: TemporalAdapter })]
 })
 class DatePickerTest {
-  dateDisabled = vi.fn<(date: Temporal.PlainDateTime) => boolean>(isWeekend);
+  readonly dateDisabled = input.required<(date: Temporal.PlainDateTime) => boolean>();
+}
+
+async function mountDatePicker() {
+  const dateDisabled = vi.fn<(date: Temporal.PlainDateTime) => boolean>(isWeekend);
+  const rendered = await render(DatePickerTest, { inputs: { dateDisabled } });
+  return { ...rendered, dateDisabled };
 }
 
 describe(DatePicker, () => {
-  it('should create', async () => {
-    await TestBed.configureTestingModule({
-      imports: [DatePicker],
+  it('renders the calendar trigger button', async () => {
+    const { getByRole } = await render(DatePicker, {
       providers: [provideDragoneDatePickerConfig({ adapter: TemporalAdapter })]
-    }).compileComponents();
+    });
 
-    const fixture = TestBed.createComponent(DatePicker);
-    expect(fixture.componentInstance).toBeTruthy();
+    await expect.element(getByRole('button', { name: 'Scegli Data' })).toBeVisible();
   });
 
-  it('should call dateDisabled for each rendered day when the calendar popover opens', async () => {
-    const { locator, getByRole, componentClassInstance } = await render(DatePickerTest);
+  it('calls dateDisabled for each rendered day when the calendar popover opens', async () => {
+    const { getByRole, dateDisabled } = await mountDatePicker();
 
-    await userEvent.click(locator.getByRole('button', { name: 'Scegli Data' }));
-
-    // The calendar renders inside a CDK overlay, outside the component container,
-    // so query the document-scoped selectors (baseElement = document.body).
-    await expect.element(getByRole('button', { name: /^\d+$/ }).first()).toBeVisible();
-
-    expect(componentClassInstance.dateDisabled).toHaveBeenCalledWith(
-      expect.any(Temporal.PlainDateTime)
-    );
-  });
-
-  it('should move the focused date to the nearest enabled date when today is disabled', async () => {
-    const { locator, getByRole } = await render(DatePickerTest);
-
-    await userEvent.click(locator.getByRole('button', { name: 'Scegli Data' }));
+    await getByRole('button', { name: 'Scegli Data' }).click();
 
     await expect.element(getByRole('button', { name: /^\d+$/ }).first()).toBeVisible();
 
-    // The focus trap applies the initial focus in `afterNextRender`, so poll until the
-    // focused date button (tabindex="0") exists before asserting on it.
+    expect(dateDisabled).toHaveBeenCalledWith(expect.any(Temporal.PlainDateTime));
+  });
+
+  it('moves the focused date to the nearest enabled date when today is disabled', async () => {
+    const { getByRole } = await mountDatePicker();
+
+    await getByRole('button', { name: 'Scegli Data' }).click();
+    await expect.element(getByRole('button', { name: /^\d+$/ }).first()).toBeVisible();
+
+    // The roving tabindex is applied in `afterNextRender`, so poll for the focused day button.
+    const expectedDay = nearestEnabledDay(Temporal.Now.plainDateTimeISO(), isWeekend);
     await expect
-      .poll(() => document.querySelector('[ngpDatePickerDateButton][tabindex="0"]') !== null)
-      .toBeTruthy();
-
-    const focusedButton = document.querySelector('[ngpDatePickerDateButton][tabindex="0"]');
-    expect(focusedButton, 'a focused date button must exist').toBeTruthy();
-    expect(focusedButton?.hasAttribute('disabled')).toBeFalsy();
-
-    // The focused date must be the nearest enabled day to today.
-    const today = Temporal.Now.plainDateTimeISO();
-    const focusedDay = Number(focusedButton?.textContent?.trim());
-    expect(focusedDay).toBe(nearestEnabledDay(today, isWeekend));
+      .poll(() => rovingDayState(getByRole('button', { name: /^\d+$/ }).elements()))
+      .toEqual({ day: expectedDay, disabled: false });
   });
 
-  it('should keep focus inside the popover when the focused date is disabled', async () => {
-    const { locator, getByRole } = await render(DatePickerTest);
+  it('keeps focus inside the popover when the focused date is disabled', async () => {
+    const { getByRole } = await mountDatePicker();
 
-    await userEvent.click(locator.getByRole('button', { name: 'Scegli Data' }));
-
+    await getByRole('button', { name: 'Scegli Data' }).click();
     await expect.element(getByRole('button', { name: /^\d+$/ }).first()).toBeVisible();
 
-    // The focus trap applies the initial focus in `afterNextRender`, so poll until
-    // the active element lands inside the calendar.
+    // Every focusable of the calendar popover: the day grid plus the navigation and period controls.
+    const calendarFocusables = () => [
+      ...getByRole('button', { name: /^\d+$/ }).elements(),
+      ...getByRole('button', { name: 'previous month' }).elements(),
+      ...getByRole('button', { name: 'next month' }).elements(),
+      ...getByRole('combobox').elements()
+    ];
+
     await expect
-      .poll(() => {
-        const active = document.activeElement;
-        const calendar = document.querySelector('drgn-calendar');
-        return calendar?.contains(active) ?? false;
-      })
-      .toBeTruthy();
+      .poll(() => calendarFocusables().includes(document.activeElement as HTMLElement))
+      .toBe(true);
   });
 });

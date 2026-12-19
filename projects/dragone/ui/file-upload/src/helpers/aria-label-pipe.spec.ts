@@ -1,20 +1,26 @@
+import { TestBed } from '@angular/core/testing';
+
 import { AriaLabelPipe } from './aria-label-pipe';
 
 describe(AriaLabelPipe, () => {
-  it('should create an instance', () => {
-    const pipe = new AriaLabelPipe();
-    expect(pipe).toBeTruthy();
+  const createAriaLabelPipe = () => {
+    TestBed.configureTestingModule({ providers: [AriaLabelPipe] });
+    return TestBed.inject(AriaLabelPipe);
+  };
+
+  it('creates an instance', () => {
+    expect(createAriaLabelPipe()).toBeTruthy();
   });
 
-  it('should return a basic label when file name is unique', () => {
-    const pipe = new AriaLabelPipe();
+  it('returns a basic label when the file name is unique', () => {
+    const pipe = createAriaLabelPipe();
     const file = { name: 'report.pdf' } as File;
 
     expect(pipe.transform(file, [file])).toBe('Remove file report.pdf');
   });
 
-  it('should include index and total when file name has duplicates', () => {
-    const pipe = new AriaLabelPipe();
+  it('includes the index and total when the file name has duplicates', () => {
+    const pipe = createAriaLabelPipe();
     const firstDuplicate = { name: 'image.png' } as File;
     const secondDuplicate = { name: 'image.png' } as File;
 
@@ -26,8 +32,8 @@ describe(AriaLabelPipe, () => {
     );
   });
 
-  it('should calculate index only among files with the same name', () => {
-    const pipe = new AriaLabelPipe();
+  it('calculates the index only among files with the same name', () => {
+    const pipe = createAriaLabelPipe();
     const otherFile = { name: 'notes.txt' } as File;
     const firstDuplicate = { name: 'invoice.pdf' } as File;
     const secondDuplicate = { name: 'invoice.pdf' } as File;

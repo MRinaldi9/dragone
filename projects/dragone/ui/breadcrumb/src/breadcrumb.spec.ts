@@ -6,8 +6,6 @@ import { Breadcrumb } from './breadcrumb';
 import type { BreadcrumbItemConfig } from './breadcrumb-item/breadcrumb-item';
 
 describe(Breadcrumb, () => {
-  const breadcrumbs = signal<BreadcrumbItemConfig[]>([]);
-
   const trail: BreadcrumbItemConfig[] = [
     { label: 'home', routerLink: '/' },
     { label: 'category', routerLink: '/category' },
@@ -18,24 +16,26 @@ describe(Breadcrumb, () => {
     { label: 'details' }
   ];
 
-  afterEach(() => {
-    breadcrumbs.set([]);
-  });
+  async function mountBreadcrumb() {
+    const breadcrumbs = signal<BreadcrumbItemConfig[]>([]);
 
-  it('should render nothing when breadcrumbs is empty', async () => {
     const { locator } = await render(Breadcrumb, {
       inputs: { breadcrumbs },
       providers: [provideRouter([])]
     });
+
+    return { locator, breadcrumbs };
+  }
+
+  it('renders nothing when breadcrumbs is empty', async () => {
+    const { locator } = await mountBreadcrumb();
 
     await expect.element(locator.getByRole('listitem')).not.toBeInTheDocument();
   });
 
-  it('should render ancestors as links and the current page as text', async () => {
-    const { locator } = await render(Breadcrumb, {
-      inputs: { breadcrumbs },
-      providers: [provideRouter([])]
-    });
+  it('renders ancestors as links and the current page as text', async () => {
+    const { locator, breadcrumbs } = await mountBreadcrumb();
+
     breadcrumbs.set([
       { label: 'home', routerLink: '/' },
       { label: 'products', routerLink: '/products' },
@@ -43,39 +43,33 @@ describe(Breadcrumb, () => {
     ]);
 
     const links = locator.getByRole('link');
-    await expect.poll(() => links.elements().length).toBe(2);
+    await expect.element(links).toHaveLength(2);
     await expect.element(links.nth(0)).toHaveTextContent('home');
     await expect.element(links.nth(1)).toHaveTextContent('products');
 
     await expect.element(locator.getByText('item')).toHaveAttribute('aria-current', 'page');
   });
 
-  it('should collapse to first, ellipsis and last item when more than 6 items', async () => {
-    const { locator } = await render(Breadcrumb, {
-      inputs: { breadcrumbs },
-      providers: [provideRouter([])]
-    });
+  it('collapses to first, ellipsis and last item when more than 6 items', async () => {
+    const { locator, breadcrumbs } = await mountBreadcrumb();
+
     breadcrumbs.set(trail);
 
     const listitems = locator.getByRole('listitem');
-    await expect.poll(() => listitems.elements().length).toBe(3);
+    await expect.element(listitems).toHaveLength(3);
     await expect.element(listitems.nth(0)).toHaveTextContent('home');
     await expect.element(listitems.nth(2)).toHaveTextContent('details');
 
     await expect.element(locator.getByRole('button')).toBeInTheDocument();
   });
 
-  it('should expand breadcrumbs when ellipsis is clicked', async () => {
-    const { locator } = await render(Breadcrumb, {
-      inputs: { breadcrumbs },
-      providers: [provideRouter([])]
-    });
-    breadcrumbs.set(trail);
+  it('expands breadcrumbs when the ellipsis is clicked', async () => {
+    const { locator, breadcrumbs } = await mountBreadcrumb();
 
+    breadcrumbs.set(trail);
     await locator.getByRole('button').click();
 
-    const listitems = locator.getByRole('listitem');
-    await expect.poll(() => listitems.elements().length).toBe(7);
+    await expect.element(locator.getByRole('listitem')).toHaveLength(7);
     await expect.element(locator.getByText('details')).toHaveAttribute('aria-current', 'page');
     await expect.element(locator).toHaveClass('expanded');
   });

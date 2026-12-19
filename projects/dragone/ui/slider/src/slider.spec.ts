@@ -1,4 +1,4 @@
-import { Component, output, signal, viewChild } from '@angular/core';
+import { Component, input, output, signal } from '@angular/core';
 import { disabled, form, FormField, hidden, readonly } from '@angular/forms/signals';
 import { render } from '@wismaz/vitest-browser-angular';
 import { cdp, userEvent, type Locator } from 'vitest/browser';
@@ -23,15 +23,14 @@ const pointerDownCenter = (element: Element): void => {
   );
 };
 
-// Natively disabled steppers cannot be activated by a user at all, so only click
-// the ones a real interaction could reach.
-const clickStepperIfEnabled = async (stepper: Locator): Promise<void> => {
-  const element = stepper.element();
-  if (element instanceof HTMLButtonElement && element.disabled) {
-    await expect.element(stepper).toBeDisabled();
-    return;
-  }
-  await stepper.click();
+const dispatchKeydown = (element: Element, key: string): void => {
+  element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+};
+
+const keydownPrevented = (element: Element, key: string): boolean => {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+  element.dispatchEvent(event);
+  return event.defaultPrevented;
 };
 
 const contractElement = (root: Element, selector: string): HTMLElement => {
@@ -40,56 +39,129 @@ const contractElement = (root: Element, selector: string): HTMLElement => {
   return element as HTMLElement;
 };
 
+const measureRangeRatio = (track: Locator, range: Locator): number => {
+  const trackRect = track.element().getBoundingClientRect();
+  expect(trackRect.width).toBeGreaterThan(0);
+  return range.element().getBoundingClientRect().width / trackRect.width;
+};
+
 @Component({
   imports: [Slider],
   template: `
-    <drgn-slider
-      [value]="value()"
-      [min]="min()"
-      [max]="max()"
-      [step]="step()"
-      [name]="name()"
-      [hidden]="hidden()"
-      (valueChange)="valueChange.emit($event); value.set($event)"
-      (touch)="touch.emit()"
-    />
+    <drgn-slider (touch)="touch.emit()" />
     <button data-testid="outside">Fuori</button>
   `
 })
-class SliderHost {
-  readonly value = signal(0);
-  readonly min = signal(0);
-  readonly max = signal(100);
-  readonly step = signal(1);
-  readonly name = signal('');
-  readonly hidden = signal(false);
-  readonly valueChange = output<number>();
+class SliderTouchHost {
   readonly touch = output<void>();
-  readonly slider = viewChild.required(Slider);
 }
 
 @Component({
   imports: [Field, FormField, Slider],
   template: `
     <drgn-field label="Volume" description="Scegli un valore">
-      <drgn-slider [formField]="form.volume" [min]="min()" [max]="max()" />
+      <drgn-slider data-testid="slider" [formField]="form.volume" [min]="min()" [max]="max()" />
     </drgn-field>
+    <span data-testid="form-value">{{ form.volume().value() }}</span>
+    <span data-testid="form-touched">{{ form.volume().touched() }}</span>
+    <button data-testid="set-form-value" (click)="form.volume().value.set(30)">30</button>
     <button data-testid="outside">Fuori</button>
   `
 })
 class FieldFormHost {
-  readonly isDisabled = signal(false);
-  readonly isReadonly = signal(false);
-  readonly isHidden = signal(false);
-  readonly min = signal(0);
-  readonly max = signal(100);
+  readonly isDisabled = input(false);
+  readonly isReadonly = input(false);
+  readonly isHidden = input(false);
+  readonly min = input(0);
+  readonly max = input(100);
   readonly form = form(signal({ volume: 0 }), path => {
     disabled(path.volume, { when: () => this.isDisabled() });
     readonly(path.volume, { when: () => this.isReadonly() });
     hidden(path.volume, { when: () => this.isHidden() });
   });
-  readonly slider = viewChild.required(Slider);
 }
+
+async function mountFieldFormHost() {
+  const isDisabled = signal(false);
+  const isReadonly = signal(false);
+  const isHidden = signal(false);
+  const min = signal(0);
+  const max = signal(100);
+
+  const { locator } = await render(FieldFormHost, {
+    inputs: { isDisabled, isReadonly, isHidden, min, max }
+  });
+
+  return { locator, isDisabled, isReadonly, isHidden, min, max };
+}
+
+const resolvedTokenColor = (scope: Element, token: string): string => {
+  const probe = document.createElement('span');
+  probe.style.setProperty('color', `var(${token})`);
+  scope.append(probe);
+  const { color } = getComputedStyle(probe);
+  probe.remove();
+  return color;
+};
+
+const resolvedTokenTransition = (scope: Element): { duration: string; timing: string } => {
+  const probe = document.createElement('span');
+  probe.style.setProperty(
+    'transition',
+    'transform var(--drgn-motion-duration-short) var(--drgn-motion-easing-standard)'
+  );
+  scope.append(probe);
+  const style = getComputedStyle(probe);
+  const resolved = {
+    duration: style.transitionDuration,
+    timing: style.transitionTimingFunction
+  };
+  probe.remove();
+  return resolved;
+};
+
+const expectSortIcon = (steppers: Element, selector: string, iconName: string): void => {
+  const icon = contractElement(steppers, selector);
+  expect(icon.classList.contains('slider-sort-icon')).toBeTruthy();
+  expect(icon.getAttribute('name')).toBe(iconName);
+  expect(icon.getAttribute('size')).toBe('16px');
+  expect(icon.getAttribute('aria-hidden')).toBe('true');
+
+  const svg = icon.querySelector('svg');
+  expect(svg).not.toBeNull();
+  expect(svg?.getAttribute('viewBox')).toBe('0 0 384 512');
+};
+
+const expectIconOverlay = (
+  steppers: Element,
+  selector: string,
+  color: string,
+  transition: { duration: string; timing: string }
+): void => {
+  const style = getComputedStyle(contractElement(steppers, selector));
+
+  expect(style.position).toBe('absolute');
+  expect(style.top).toBe('0px');
+  expect(style.right).toBe('0px');
+  expect(style.bottom).toBe('0px');
+  expect(style.left).toBe('0px');
+  expect(style.pointerEvents).toBe('none');
+  expect(style.color).toBe(color);
+  expect(style.transitionProperty).toBe('transform');
+  expect(style.transitionDuration).toBe(transition.duration);
+  expect(style.transitionTimingFunction).toBe(transition.timing);
+};
+
+const expectCompositeGlyph = (steppers: Element, selector: string, box: DOMRect): void => {
+  const icon = contractElement(steppers, selector);
+  expect(getComputedStyle(icon).transform).toBe('none');
+
+  const rect = icon.getBoundingClientRect();
+  expect(rect.left).toBeCloseTo(box.left, 1);
+  expect(rect.top).toBeCloseTo(box.top, 1);
+  expect(rect.width).toBeCloseTo(box.width, 1);
+  expect(rect.height).toBeCloseTo(box.height, 1);
+};
 
 describe(Slider, () => {
   describe('default render', () => {
@@ -123,13 +195,16 @@ describe(Slider, () => {
 
   describe('value / min / max / step synchronization', () => {
     it('applies value, min, max and step to the thumb, the labels, the range and the spinbutton', async () => {
-      const { locator, fixture, componentClassInstance: host } = await render(SliderHost);
+      const min = signal(0);
+      const max = signal(100);
+      const step = signal(1);
+      const value = signal(0);
+      const { locator } = await render(Slider, { inputs: { min, max, step, value } });
 
-      host.min.set(10);
-      host.max.set(90);
-      host.step.set(5);
-      host.value.set(30);
-      await fixture.whenStable();
+      min.set(10);
+      max.set(90);
+      step.set(5);
+      value.set(30);
 
       const thumb = locator.getByRole('slider');
       await expect.element(thumb).toHaveAttribute('aria-valuemin', '10');
@@ -147,29 +222,26 @@ describe(Slider, () => {
 
     it('grows the range proportionally to the value within the current bounds', async () => {
       expect.hasAssertions();
-      const { locator, fixture, componentClassInstance: host } = await render(SliderHost);
+      const min = signal(0);
+      const max = signal(100);
+      const value = signal(0);
+      const { locator } = await render(Slider, { inputs: { min, max, value } });
 
-      host.min.set(10);
-      host.max.set(90);
-      host.value.set(30);
-      await fixture.whenStable();
+      min.set(10);
+      max.set(90);
+      value.set(30);
+      await expect.element(locator.getByRole('slider')).toHaveAttribute('aria-valuenow', '30');
 
       const track = locator.getByTestId('slider-track');
       const range = locator.getByTestId('slider-range');
-      const measure = (): number => {
-        const trackRect = track.element().getBoundingClientRect();
-        expect(trackRect.width).toBeGreaterThan(0);
-        return range.element().getBoundingClientRect().width / trackRect.width;
-      };
-
-      const lower = measure();
+      const lower = measureRangeRatio(track, range);
       expect(lower).toBeGreaterThan(0.15);
       expect(lower).toBeLessThan(0.35);
 
-      host.value.set(70);
-      await fixture.whenStable();
+      value.set(70);
+      await expect.element(locator.getByRole('slider')).toHaveAttribute('aria-valuenow', '70');
 
-      const upper = measure();
+      const upper = measureRangeRatio(track, range);
       expect(upper).toBeGreaterThan(0.6);
       expect(upper).toBeLessThan(0.9);
       expect(upper).toBeGreaterThan(lower + 0.3);
@@ -177,16 +249,10 @@ describe(Slider, () => {
 
     it('pushes external value sets into the state without echoing valueChange', async () => {
       const valueChange = vi.fn<(value: number) => void>();
-      const {
-        locator,
-        fixture,
-        componentClassInstance: host
-      } = await render(SliderHost, {
-        outputs: { valueChange }
-      });
+      const value = signal(0);
+      const { locator } = await render(Slider, { inputs: { value }, outputs: { valueChange } });
 
-      host.value.set(50);
-      await fixture.whenStable();
+      value.set(50);
 
       await expect.element(locator.getByRole('slider')).toHaveAttribute('aria-valuenow', '50');
       expect(valueChange).not.toHaveBeenCalled();
@@ -194,18 +260,11 @@ describe(Slider, () => {
 
     it('propagates slider interactions back into the value model through valueChange', async () => {
       const valueChange = vi.fn<(value: number) => void>();
-      const {
-        locator,
-        fixture,
-        componentClassInstance: host
-      } = await render(SliderHost, {
-        outputs: { valueChange }
-      });
+      const { locator } = await render(Slider, { outputs: { valueChange } });
 
       await locator.getByTestId('slider-step-up').click();
-      await fixture.whenStable();
 
-      expect(host.value()).toBe(1);
+      await expect.element(locator.getByRole('slider')).toHaveAttribute('aria-valuenow', '1');
       expect(valueChange).toHaveBeenCalledWith(1);
     });
   });
@@ -213,83 +272,62 @@ describe(Slider, () => {
   describe('thumb keyboard navigation', () => {
     it('moves the value with the arrow keys by one step in each direction', async () => {
       const valueChange = vi.fn<(value: number) => void>();
-      const {
-        locator,
-        fixture,
-        componentClassInstance: host
-      } = await render(SliderHost, {
-        outputs: { valueChange }
-      });
+      const { locator } = await render(Slider, { outputs: { valueChange } });
       const thumb = locator.getByRole('slider');
       const spin = locator.getByRole('spinbutton');
 
-      host.slider().focus();
+      thumb.element().focus();
       await expect.element(thumb).toHaveFocus();
 
       await userEvent.keyboard('{ArrowRight}');
-      await fixture.whenStable();
       await expect.element(thumb).toHaveAttribute('aria-valuenow', '1');
       await expect.element(spin).toHaveValue('1');
-      expect(host.value()).toBe(1);
 
       await userEvent.keyboard('{ArrowUp}');
-      await fixture.whenStable();
       await expect.element(thumb).toHaveAttribute('aria-valuenow', '2');
       await expect.element(spin).toHaveValue('2');
 
       await userEvent.keyboard('{ArrowLeft}');
-      await fixture.whenStable();
       await expect.element(thumb).toHaveAttribute('aria-valuenow', '1');
       await expect.element(spin).toHaveValue('1');
 
       await userEvent.keyboard('{ArrowDown}');
-      await fixture.whenStable();
       await expect.element(thumb).toHaveAttribute('aria-valuenow', '0');
-      expect(host.value()).toBe(0);
+      await expect.element(spin).toHaveValue('0');
 
       expect(valueChange).toHaveBeenCalledWith(1);
     });
 
     it('honours a custom step, moves ten steps with Shift+Arrow and jumps with Home and End', async () => {
       const valueChange = vi.fn<(value: number) => void>();
-      const {
-        locator,
-        fixture,
-        componentClassInstance: host
-      } = await render(SliderHost, {
-        outputs: { valueChange }
-      });
+      const step = signal(1);
+      const { locator } = await render(Slider, { inputs: { step }, outputs: { valueChange } });
       const thumb = locator.getByRole('slider');
       const spin = locator.getByRole('spinbutton');
 
-      host.step.set(5);
-      await fixture.whenStable();
-      host.slider().focus();
+      step.set(5);
+      await expect.element(spin).toHaveAttribute('step', '5');
+      thumb.element().focus();
+      await expect.element(thumb).toHaveFocus();
 
       await userEvent.keyboard('{ArrowRight}');
-      await fixture.whenStable();
       await expect.element(thumb).toHaveAttribute('aria-valuenow', '5');
       await expect.element(spin).toHaveValue('5');
 
       await userEvent.keyboard('{ArrowDown}');
-      await fixture.whenStable();
       await expect.element(thumb).toHaveAttribute('aria-valuenow', '0');
 
       await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}');
-      await fixture.whenStable();
       await expect.element(thumb).toHaveAttribute('aria-valuenow', '50');
       await expect.element(spin).toHaveValue('50');
-      expect(host.value()).toBe(50);
 
       await userEvent.keyboard('{End}');
-      await fixture.whenStable();
       await expect.element(thumb).toHaveAttribute('aria-valuenow', '100');
       await expect.element(spin).toHaveValue('100');
 
       await userEvent.keyboard('{Home}');
-      await fixture.whenStable();
       await expect.element(thumb).toHaveAttribute('aria-valuenow', '0');
-      expect(host.value()).toBe(0);
+      await expect.element(spin).toHaveValue('0');
 
       expect(valueChange).toHaveBeenCalledWith(50);
       expect(valueChange).toHaveBeenLastCalledWith(0);
@@ -298,7 +336,7 @@ describe(Slider, () => {
 
   describe('track pointerdown', () => {
     it('sets the proportional value, syncs the spinbutton and focuses the thumb', async () => {
-      const { locator, componentClassInstance } = await render(Slider);
+      const { locator } = await render(Slider);
       const thumb = locator.getByRole('slider');
       const track = locator.getByTestId('slider-track');
       expect(track.element().getBoundingClientRect().width).toBeGreaterThan(0);
@@ -308,23 +346,21 @@ describe(Slider, () => {
       await expect.element(thumb).toHaveAttribute('aria-valuenow', '50');
       await expect.element(locator.getByRole('spinbutton')).toHaveValue('50');
       await expect.element(thumb).toHaveFocus();
-      expect(componentClassInstance.value()).toBe(50);
     });
   });
 
   describe('lateral spinbutton input', () => {
     it('updates the value while typing an in-range number', async () => {
-      const { locator, componentClassInstance } = await render(Slider);
+      const { locator } = await render(Slider);
       const spin = locator.getByRole('spinbutton');
 
       await spin.fill('42');
 
       await expect.element(locator.getByRole('slider')).toHaveAttribute('aria-valuenow', '42');
-      expect(componentClassInstance.value()).toBe(42);
     });
 
     it('clamps an out-of-range value and normalizes the display when committed', async () => {
-      const { locator, componentClassInstance } = await render(Slider);
+      const { locator } = await render(Slider);
       const spin = locator.getByRole('spinbutton');
 
       await spin.fill('500');
@@ -334,11 +370,10 @@ describe(Slider, () => {
 
       await expect.element(spin).toHaveValue('100');
       await expect.element(locator.getByRole('slider')).toHaveAttribute('aria-valuenow', '100');
-      expect(componentClassInstance.value()).toBe(100);
     });
 
     it('snaps an unstepped value to the step when committed', async () => {
-      const { locator, componentClassInstance } = await render(Slider, { inputs: { step: 5 } });
+      const { locator } = await render(Slider, { inputs: { step: 5 } });
       const thumb = locator.getByRole('slider');
       const spin = locator.getByRole('spinbutton');
 
@@ -351,11 +386,10 @@ describe(Slider, () => {
       const display = (spin.element() as HTMLInputElement).value;
       expect(Number(display) % 5).toBe(0);
       await expect.element(thumb).toHaveAttribute('aria-valuenow', display);
-      expect(componentClassInstance.value()).toBe(Number(display));
     });
 
     it('restores the current slider value when the input is emptied and committed', async () => {
-      const { locator, componentClassInstance } = await render(Slider, { inputs: { value: 50 } });
+      const { locator } = await render(Slider, { inputs: { value: 50 } });
       const thumb = locator.getByRole('slider');
       const spin = locator.getByRole('spinbutton');
       await expect.element(spin).toHaveValue('50');
@@ -367,7 +401,6 @@ describe(Slider, () => {
 
       await expect.element(spin).toHaveValue('50');
       await expect.element(thumb).toHaveAttribute('aria-valuenow', '50');
-      expect(componentClassInstance.value()).toBe(50);
     });
   });
 
@@ -387,39 +420,35 @@ describe(Slider, () => {
     });
 
     it('increments and decrements the value by step', async () => {
-      const { locator, componentClassInstance } = await render(Slider, { inputs: { step: 5 } });
+      const { locator } = await render(Slider, { inputs: { step: 5 } });
       const thumb = locator.getByRole('slider');
       const spin = locator.getByRole('spinbutton');
 
       await locator.getByTestId('slider-step-up').click();
       await expect.element(thumb).toHaveAttribute('aria-valuenow', '5');
       await expect.element(spin).toHaveValue('5');
-      expect(componentClassInstance.value()).toBe(5);
 
       await locator.getByTestId('slider-step-down').click();
       await expect.element(thumb).toHaveAttribute('aria-valuenow', '0');
       await expect.element(spin).toHaveValue('0');
-      expect(componentClassInstance.value()).toBe(0);
     });
 
     it('keeps the value at max when incrementing beyond it', async () => {
-      const { locator, componentClassInstance } = await render(Slider, { inputs: { value: 100 } });
+      const { locator } = await render(Slider, { inputs: { value: 100 } });
       const thumb = locator.getByRole('slider');
 
       await locator.getByTestId('slider-step-up').click();
 
       await expect.element(thumb).toHaveAttribute('aria-valuenow', '100');
-      expect(componentClassInstance.value()).toBe(100);
     });
 
     it('keeps the value at min when decrementing below it', async () => {
-      const { locator, componentClassInstance } = await render(Slider);
+      const { locator } = await render(Slider);
       const thumb = locator.getByRole('slider');
 
       await locator.getByTestId('slider-step-down').click();
 
       await expect.element(thumb).toHaveAttribute('aria-valuenow', '0');
-      expect(componentClassInstance.value()).toBe(0);
     });
 
     it('keeps the spinbutton focused when a stepper is pressed', async () => {
@@ -450,34 +479,29 @@ describe(Slider, () => {
     });
 
     it('ignores keyboard, pointer and stepper interactions when disabled', async () => {
-      const { locator, componentClassInstance } = await render(Slider, {
+      const { locator } = await render(Slider, {
         inputs: { disabled: true, value: 20 }
       });
       const thumb = locator.getByRole('slider');
       const spin = locator.getByRole('spinbutton');
       const track = locator.getByTestId('slider-track');
 
-      thumb
-        .element()
-        .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      dispatchKeydown(thumb.element(), 'ArrowRight');
       pointerDownCenter(track.element());
-      await clickStepperIfEnabled(locator.getByTestId('slider-step-up'));
+      await expect.element(locator.getByTestId('slider-step-up')).toBeDisabled();
 
       await expect.element(thumb).toHaveAttribute('aria-valuenow', '20');
       await expect.element(spin).toHaveValue('20');
-      expect(componentClassInstance.value()).toBe(20);
     });
 
     it('disables the slider through Signal Forms', async () => {
-      const { locator, fixture, componentClassInstance: host } = await render(FieldFormHost);
+      const { locator, isDisabled } = await mountFieldFormHost();
+      const sliderHost = locator.getByTestId('slider');
       const thumb = locator.getByRole('slider');
-      const sliderHost = thumb.element().closest('drgn-slider') as HTMLElement | null;
-      expect(sliderHost).not.toBeNull();
 
-      host.isDisabled.set(true);
-      await fixture.whenStable();
+      isDisabled.set(true);
 
-      expect(sliderHost?.hasAttribute('data-disabled')).toBeTruthy();
+      await expect.element(sliderHost).toHaveAttribute('data-disabled');
       await expect.element(thumb).toHaveAttribute('data-disabled');
       await expect.element(thumb).toHaveAttribute('tabindex', '-1');
       await expect.element(locator.getByRole('spinbutton')).toBeDisabled();
@@ -497,35 +521,32 @@ describe(Slider, () => {
     });
 
     it('ignores keyboard, pointer and stepper interactions when readonly', async () => {
-      const { locator, componentClassInstance } = await render(Slider, {
+      const { locator } = await render(Slider, {
         inputs: { readonly: true, value: 20 }
       });
       const thumb = locator.getByRole('slider');
       const spin = locator.getByRole('spinbutton');
       const track = locator.getByTestId('slider-track');
 
-      componentClassInstance.focus();
+      thumb.element().focus();
       await expect.element(thumb).toHaveFocus();
       await userEvent.keyboard('{ArrowRight}');
 
       pointerDownCenter(track.element());
-      await clickStepperIfEnabled(locator.getByTestId('slider-step-up'));
+      await locator.getByTestId('slider-step-up').click();
 
       await expect.element(thumb).toHaveAttribute('aria-valuenow', '20');
       await expect.element(spin).toHaveValue('20');
-      expect(componentClassInstance.value()).toBe(20);
     });
 
     it('marks the slider read-only through Signal Forms', async () => {
-      const { locator, fixture, componentClassInstance: host } = await render(FieldFormHost);
+      const { locator, isReadonly } = await mountFieldFormHost();
+      const sliderHost = locator.getByTestId('slider');
       const thumb = locator.getByRole('slider');
-      const sliderHost = thumb.element().closest('drgn-slider') as HTMLElement | null;
-      expect(sliderHost).not.toBeNull();
 
-      host.isReadonly.set(true);
-      await fixture.whenStable();
+      isReadonly.set(true);
 
-      expect(sliderHost?.hasAttribute('data-readonly')).toBeTruthy();
+      await expect.element(sliderHost).toHaveAttribute('data-readonly');
       await expect.element(thumb).toHaveAttribute('aria-readonly', 'true');
       await expect.element(locator.getByRole('spinbutton')).toHaveAttribute('readonly');
     });
@@ -540,33 +561,28 @@ describe(Slider, () => {
     });
 
     it('reflects the name input on the host and the spinbutton and omits it when empty', async () => {
-      const { locator, fixture, componentClassInstance: host } = await render(SliderHost);
-      const thumb = locator.getByRole('slider');
-      const sliderHost = thumb.element().closest('drgn-slider') as HTMLElement | null;
-      expect(sliderHost).not.toBeNull();
+      const name = signal('');
+      const { locator } = await render(Slider, { inputs: { name } });
+      const spin = locator.getByRole('spinbutton');
 
-      expect(sliderHost?.hasAttribute('name')).toBeFalsy();
-      await expect.element(locator.getByRole('spinbutton')).not.toHaveAttribute('name');
+      await expect.element(locator).not.toHaveAttribute('name');
+      await expect.element(spin).not.toHaveAttribute('name');
 
-      host.name.set('volume');
-      await fixture.whenStable();
+      name.set('volume');
 
-      expect(sliderHost?.getAttribute('name')).toBe('volume');
-      await expect.element(locator.getByRole('spinbutton')).toHaveAttribute('name', 'volume');
+      await expect.element(locator).toHaveAttribute('name', 'volume');
+      await expect.element(spin).toHaveAttribute('name', 'volume');
     });
 
     it('hides the host when the hidden input is set', async () => {
-      const { locator, fixture, componentClassInstance: host } = await render(SliderHost);
-      const thumb = locator.getByRole('slider');
-      const sliderHost = thumb.element().closest('drgn-slider') as HTMLElement | null;
-      expect(sliderHost).not.toBeNull();
+      const isHidden = signal(false);
+      const { locator } = await render(Slider, { inputs: { hidden: isHidden } });
 
-      expect(sliderHost?.hasAttribute('hidden')).toBeFalsy();
+      await expect.element(locator).not.toHaveAttribute('hidden');
 
-      host.hidden.set(true);
-      await fixture.whenStable();
+      isHidden.set(true);
 
-      expect(sliderHost?.hasAttribute('hidden')).toBeTruthy();
+      await expect.element(locator).toHaveAttribute('hidden');
     });
   });
 
@@ -579,22 +595,21 @@ describe(Slider, () => {
       await expect.element(locator.getByRole('slider')).toHaveFocus();
     });
 
-    it('delegates the host nativeElement focus to the thumb', async () => {
-      const { fixture, locator } = await render(Slider);
+    it('delegates the host focus to the thumb', async () => {
+      const { locator } = await render(Slider);
 
-      (fixture.nativeElement as HTMLElement).focus();
+      locator.element().focus();
 
       await expect.element(locator.getByRole('slider')).toHaveFocus();
     });
 
     it('emits touch only when the focus leaves the slider', async () => {
       const touch = vi.fn<() => void>();
-      const { locator, componentClassInstance: host } = await render(SliderHost, {
-        outputs: { touch }
-      });
+      const { locator } = await render(SliderTouchHost, { outputs: { touch } });
+      const thumb = locator.getByRole('slider');
 
-      host.slider().focus();
-      await expect.element(locator.getByRole('slider')).toHaveFocus();
+      thumb.element().focus();
+      await expect.element(thumb).toHaveFocus();
 
       await locator.getByRole('spinbutton').click();
       expect(touch).not.toHaveBeenCalled();
@@ -606,8 +621,7 @@ describe(Slider, () => {
 
   describe('<drgn-field> & Signal Forms integration', () => {
     it('associates the thumb and the spinbutton with the field label and description', async () => {
-      const { locator, fixture } = await render(FieldFormHost);
-      await fixture.whenStable();
+      const { locator } = await mountFieldFormHost();
 
       const thumb = locator.getByRole('slider', { name: /Volume/ });
       const spin = locator.getByRole('spinbutton', { name: /Volume/ });
@@ -616,8 +630,8 @@ describe(Slider, () => {
 
       const thumbLabelledBy =
         (thumb.element() as HTMLElement).getAttribute('aria-labelledby') ?? '';
-      const spinLabelledBy = (spin.element() as HTMLElement).getAttribute('aria-labelledby') ?? '';
       expect(thumbLabelledBy).not.toBe('');
+      const spinLabelledBy = (spin.element() as HTMLElement).getAttribute('aria-labelledby') ?? '';
       expect(spinLabelledBy).not.toBe('');
 
       const description = locator.getByText('Scegli un valore');
@@ -665,17 +679,15 @@ describe(Slider, () => {
     it('marks both controls aria-invalid only when the slider is invalid and touched', async () => {
       const invalid = signal(false);
       const touched = signal(false);
-      const { locator, fixture } = await render(Slider, { inputs: { invalid, touched } });
+      const { locator } = await render(Slider, { inputs: { invalid, touched } });
       const thumb = locator.getByRole('slider');
       const spin = locator.getByRole('spinbutton');
 
       touched.set(true);
-      await fixture.whenStable();
       await expect.element(thumb).not.toHaveAttribute('aria-invalid', 'true');
       await expect.element(spin).not.toHaveAttribute('aria-invalid', 'true');
 
       invalid.set(true);
-      await fixture.whenStable();
       await expect.element(locator).toHaveAttribute('data-invalid');
       await expect.element(thumb).toHaveAttribute('aria-invalid', 'true');
       await expect.element(spin).toHaveAttribute('aria-invalid', 'true');
@@ -691,27 +703,26 @@ describe(Slider, () => {
     });
 
     it('syncs the value with Signal Forms both ways', async () => {
-      const { locator, fixture, componentClassInstance: host } = await render(FieldFormHost);
-      expect(host.form.volume().value()).toBe(0);
+      const { locator } = await mountFieldFormHost();
+      const formValue = locator.getByTestId('form-value');
+      await expect.element(formValue).toHaveTextContent('0');
 
-      host.form.volume().value.set(30);
-      await fixture.whenStable();
+      await locator.getByTestId('set-form-value').click();
 
+      await expect.element(formValue).toHaveTextContent('30');
       await expect.element(locator.getByRole('slider')).toHaveAttribute('aria-valuenow', '30');
       await expect.element(locator.getByRole('spinbutton')).toHaveValue('30');
 
       await locator.getByTestId('slider-step-up').click();
-      await fixture.whenStable();
 
-      expect(host.form.volume().value()).toBe(31);
+      await expect.element(formValue).toHaveTextContent('31');
     });
 
     it('applies min and max to the field-bound slider', async () => {
-      const { locator, fixture, componentClassInstance: host } = await render(FieldFormHost);
+      const { locator, min, max } = await mountFieldFormHost();
 
-      host.min.set(10);
-      host.max.set(90);
-      await fixture.whenStable();
+      min.set(10);
+      max.set(90);
 
       const thumb = locator.getByRole('slider');
       await expect.element(thumb).toHaveAttribute('aria-valuemin', '10');
@@ -721,56 +732,32 @@ describe(Slider, () => {
     });
 
     it('hides the slider through Signal Forms', async () => {
-      const { locator, fixture, componentClassInstance: host } = await render(FieldFormHost);
-      const thumb = locator.getByRole('slider');
-      const sliderHost = thumb.element().closest('drgn-slider') as HTMLElement | null;
-      expect(sliderHost).not.toBeNull();
+      const { locator, isHidden } = await mountFieldFormHost();
+      const sliderHost = locator.getByTestId('slider');
 
-      host.isHidden.set(true);
-      await fixture.whenStable();
+      await expect.element(sliderHost).not.toHaveAttribute('hidden');
 
-      expect(sliderHost?.hasAttribute('hidden')).toBeTruthy();
+      isHidden.set(true);
+
+      await expect.element(sliderHost).toHaveAttribute('hidden');
     });
 
     it('marks the field touched when the focus leaves the slider', async () => {
-      const { locator, componentClassInstance: host } = await render(FieldFormHost);
-      expect(host.form.volume().touched()).toBeFalsy();
+      const { locator } = await mountFieldFormHost();
+      const touched = locator.getByTestId('form-touched');
+      await expect.element(touched).toHaveTextContent('false');
 
-      host.slider().focus();
+      const thumb = locator.getByRole('slider');
+      thumb.element().focus();
+      await expect.element(thumb).toHaveFocus();
+
       await locator.getByTestId('outside').click();
 
-      expect(host.form.volume().touched()).toBeTruthy();
+      await expect.element(touched).toHaveTextContent('true');
     });
   });
 
   describe('seam 1 — overlaid split sort icons', () => {
-    const selectors = ['.slider-sort-icon-up', '.slider-sort-icon-down'] as const;
-
-    const resolvedTokenColor = (scope: Element, token: string): string => {
-      const probe = document.createElement('span');
-      probe.style.setProperty('color', `var(${token})`);
-      scope.append(probe);
-      const { color } = getComputedStyle(probe);
-      probe.remove();
-      return color;
-    };
-
-    const resolvedTokenTransition = (scope: Element): { duration: string; timing: string } => {
-      const probe = document.createElement('span');
-      probe.style.setProperty(
-        'transition',
-        'transform var(--drgn-motion-duration-short) var(--drgn-motion-easing-standard)'
-      );
-      scope.append(probe);
-      const style = getComputedStyle(probe);
-      const resolved = {
-        duration: style.transitionDuration,
-        timing: style.transitionTimingFunction
-      };
-      probe.remove();
-      return resolved;
-    };
-
     it('sizes the .slider-steppers box as a relative 16x16px container with flex 0 0 16px', async () => {
       const { locator } = await render(Slider);
       const style = getComputedStyle(contractElement(locator.element(), '.slider-steppers'));
@@ -789,21 +776,8 @@ describe(Slider, () => {
 
       expect(steppers.querySelectorAll('ng-icon')).toHaveLength(2);
 
-      const expected: readonly [string, string][] = [
-        ['.slider-sort-icon-up', 'faSolidSortUp'],
-        ['.slider-sort-icon-down', 'faSolidSortDown']
-      ];
-      for (const [selector, name] of expected) {
-        const icon = contractElement(steppers, selector);
-        expect(icon.classList.contains('slider-sort-icon')).toBeTruthy();
-        expect(icon.getAttribute('name')).toBe(name);
-        expect(icon.getAttribute('size')).toBe('16px');
-        expect(icon.getAttribute('aria-hidden')).toBe('true');
-
-        const svg = icon.querySelector('svg');
-        expect(svg).not.toBeNull();
-        expect(svg?.getAttribute('viewBox')).toBe('0 0 384 512');
-      }
+      expectSortIcon(steppers, '.slider-sort-icon-up', 'faSolidSortUp');
+      expectSortIcon(steppers, '.slider-sort-icon-down', 'faSolidSortDown');
     });
 
     it('absolutely insets both icons with the token color, no pointer events and the token transition', async () => {
@@ -812,20 +786,9 @@ describe(Slider, () => {
       const color = resolvedTokenColor(steppers, '--drgn-slider-input-icon-default');
       const transition = resolvedTokenTransition(steppers);
 
-      for (const selector of selectors) {
-        const style = getComputedStyle(contractElement(steppers, selector));
-
-        expect(style.position).toBe('absolute');
-        expect(style.top).toBe('0px');
-        expect(style.right).toBe('0px');
-        expect(style.bottom).toBe('0px');
-        expect(style.left).toBe('0px');
-        expect(style.pointerEvents).toBe('none');
-        expect(style.color).toBe(color);
-        expect(style.transitionProperty).toBe('transform');
-        expect(style.transitionDuration).toBe(transition.duration);
-        expect(style.transitionTimingFunction).toBe(transition.timing);
-      }
+      expect(steppers.querySelectorAll('ng-icon')).toHaveLength(2);
+      expectIconOverlay(steppers, '.slider-sort-icon-up', color, transition);
+      expectIconOverlay(steppers, '.slider-sort-icon-down', color, transition);
     });
 
     it('overlays both icons into the exact 16x16px composite glyph at rest', async () => {
@@ -836,16 +799,8 @@ describe(Slider, () => {
       expect(box.width).toBe(16);
       expect(box.height).toBe(16);
 
-      for (const selector of selectors) {
-        const icon = contractElement(steppers, selector);
-        expect(getComputedStyle(icon).transform).toBe('none');
-
-        const rect = icon.getBoundingClientRect();
-        expect(rect.left).toBeCloseTo(box.left, 1);
-        expect(rect.top).toBeCloseTo(box.top, 1);
-        expect(rect.width).toBeCloseTo(box.width, 1);
-        expect(rect.height).toBeCloseTo(box.height, 1);
-      }
+      expectCompositeGlyph(steppers, '.slider-sort-icon-up', box);
+      expectCompositeGlyph(steppers, '.slider-sort-icon-down', box);
     });
   });
 
@@ -856,12 +811,6 @@ describe(Slider, () => {
 
     const releaseStepper = async (stepper: Locator): Promise<void> => {
       await userEvent.pointer({ keys: '[MouseLeft]', target: stepper.element() });
-    };
-
-    const settleStyleRecalc = async (): Promise<void> => {
-      await new Promise<void>(resolve => {
-        setTimeout(resolve, 50);
-      });
     };
 
     const expectPressPointOnStepper = (stepper: Locator): void => {
@@ -937,14 +886,10 @@ describe(Slider, () => {
       expect(nudgeTransforms(host)).toEqual(['none', 'none']);
 
       await pressStepper(stepUp);
-      await vi.waitFor(() => {
-        expect(nudgeTransforms(host)).toEqual(['matrix(1, 0, 0, 1, 0, -2)', 'none']);
-      });
+      await expect.poll(() => nudgeTransforms(host)).toEqual(['matrix(1, 0, 0, 1, 0, -2)', 'none']);
 
       await releaseStepper(stepUp);
-      await vi.waitFor(() => {
-        expect(nudgeTransforms(host)).toEqual(['none', 'none']);
-      });
+      await expect.poll(() => nudgeTransforms(host)).toEqual(['none', 'none']);
       await expect.element(locator.getByRole('slider')).toHaveAttribute('aria-valuenow', '51');
     });
 
@@ -956,14 +901,10 @@ describe(Slider, () => {
       expect(nudgeTransforms(host)).toEqual(['none', 'none']);
 
       await pressStepper(stepDown);
-      await vi.waitFor(() => {
-        expect(nudgeTransforms(host)).toEqual(['none', 'matrix(1, 0, 0, 1, 0, 2)']);
-      });
+      await expect.poll(() => nudgeTransforms(host)).toEqual(['none', 'matrix(1, 0, 0, 1, 0, 2)']);
 
       await releaseStepper(stepDown);
-      await vi.waitFor(() => {
-        expect(nudgeTransforms(host)).toEqual(['none', 'none']);
-      });
+      await expect.poll(() => nudgeTransforms(host)).toEqual(['none', 'none']);
       await expect.element(locator.getByRole('slider')).toHaveAttribute('aria-valuenow', '49');
     });
 
@@ -973,12 +914,10 @@ describe(Slider, () => {
       const stepUp = locator.getByTestId('slider-step-up');
 
       const release = await pressStepperThroughCdp(stepUp);
-      await vi.waitFor(() => expect(stepUp.element().matches(':active')).toBeTruthy());
-      await settleStyleRecalc();
+      await expect.poll(() => stepUp.element().matches(':active')).toBe(true);
       expect(nudgeTransforms(host)).toEqual(['none', 'none']);
 
       await release();
-      await settleStyleRecalc();
       expect(nudgeTransforms(host)).toEqual(['none', 'none']);
       await expect.element(locator.getByRole('slider')).toHaveAttribute('aria-valuenow', '50');
     });
@@ -990,7 +929,7 @@ describe(Slider, () => {
       expectPressPointOnStepper(stepUp);
 
       await pressStepper(stepUp);
-      await settleStyleRecalc();
+      await expect.poll(() => stepUp.element().matches(':active')).toBe(true);
       expect(nudgeTransforms(host)).toEqual(['none', 'none']);
 
       await releaseStepper(stepUp);
@@ -1032,12 +971,12 @@ describe(Slider, () => {
 
   describe('contract seam 2 — spinbutton keyboard stepping', () => {
     const focusSpin = async (spin: Locator): Promise<void> => {
-      spin.element().focus();
+      await spin.click();
       await expect.element(spin).toHaveFocus();
     };
 
     it('steps one step per ArrowUp and ArrowDown', async () => {
-      const { locator, componentClassInstance } = await render(Slider);
+      const { locator } = await render(Slider);
       const spin = locator.getByRole('spinbutton');
       const thumb = locator.getByRole('slider');
       await focusSpin(spin);
@@ -1045,16 +984,14 @@ describe(Slider, () => {
       await userEvent.keyboard('{ArrowUp}');
       await expect.element(spin).toHaveValue('1');
       await expect.element(thumb).toHaveAttribute('aria-valuenow', '1');
-      expect(componentClassInstance.value()).toBe(1);
 
       await userEvent.keyboard('{ArrowDown}');
       await expect.element(spin).toHaveValue('0');
       await expect.element(thumb).toHaveAttribute('aria-valuenow', '0');
-      expect(componentClassInstance.value()).toBe(0);
     });
 
     it('steps ten steps per Shift+Arrow key', async () => {
-      const { locator, componentClassInstance } = await render(Slider);
+      const { locator } = await render(Slider);
       const spin = locator.getByRole('spinbutton');
       const thumb = locator.getByRole('slider');
       await focusSpin(spin);
@@ -1062,29 +999,26 @@ describe(Slider, () => {
       await userEvent.keyboard('{Shift>}{ArrowUp}{/Shift}');
       await expect.element(spin).toHaveValue('10');
       await expect.element(thumb).toHaveAttribute('aria-valuenow', '10');
-      expect(componentClassInstance.value()).toBe(10);
 
       await userEvent.keyboard('{Shift>}{ArrowDown}{/Shift}');
       await expect.element(spin).toHaveValue('0');
-      expect(componentClassInstance.value()).toBe(0);
+      await expect.element(thumb).toHaveAttribute('aria-valuenow', '0');
     });
 
     it('jumps ten steps per PageUp and PageDown', async () => {
-      const { locator, componentClassInstance } = await render(Slider);
+      const { locator } = await render(Slider);
       const spin = locator.getByRole('spinbutton');
       await focusSpin(spin);
 
       await userEvent.keyboard('{PageUp}');
       await expect.element(spin).toHaveValue('10');
-      expect(componentClassInstance.value()).toBe(10);
 
       await userEvent.keyboard('{PageDown}');
       await expect.element(spin).toHaveValue('0');
-      expect(componentClassInstance.value()).toBe(0);
     });
 
     it('multiplies every stepping key by a custom step', async () => {
-      const { locator, componentClassInstance } = await render(Slider, { inputs: { step: 5 } });
+      const { locator } = await render(Slider, { inputs: { step: 5 } });
       const spin = locator.getByRole('spinbutton');
       await focusSpin(spin);
 
@@ -1096,25 +1030,22 @@ describe(Slider, () => {
 
       await userEvent.keyboard('{PageDown}');
       await expect.element(spin).toHaveValue('5');
-      expect(componentClassInstance.value()).toBe(5);
     });
 
     it('snaps an off-step typed value onto the step grid when stepping', async () => {
-      const { locator, componentClassInstance } = await render(Slider, { inputs: { step: 5 } });
+      const { locator } = await render(Slider, { inputs: { step: 5 } });
       const spin = locator.getByRole('spinbutton');
 
       await spin.fill('7');
       await expect.element(spin).toHaveValue('7');
-      expect(componentClassInstance.value()).toBe(7);
 
       await userEvent.keyboard('{ArrowUp}');
       await expect.element(spin).toHaveValue('10');
       await expect.element(locator.getByRole('slider')).toHaveAttribute('aria-valuenow', '10');
-      expect(componentClassInstance.value()).toBe(10);
     });
 
     it('clamps ArrowUp and PageUp at the upper bound', async () => {
-      const { locator, componentClassInstance } = await render(Slider, {
+      const { locator } = await render(Slider, {
         inputs: { min: 10, max: 90, value: 90 }
       });
       const spin = locator.getByRole('spinbutton');
@@ -1122,15 +1053,13 @@ describe(Slider, () => {
 
       await userEvent.keyboard('{ArrowUp}');
       await expect.element(spin).toHaveValue('90');
-      expect(componentClassInstance.value()).toBe(90);
 
       await userEvent.keyboard('{PageUp}');
       await expect.element(spin).toHaveValue('90');
-      expect(componentClassInstance.value()).toBe(90);
     });
 
     it('clamps ArrowDown and PageDown at the lower bound', async () => {
-      const { locator, componentClassInstance } = await render(Slider, {
+      const { locator } = await render(Slider, {
         inputs: { min: 10, max: 90, value: 10 }
       });
       const spin = locator.getByRole('spinbutton');
@@ -1138,29 +1067,23 @@ describe(Slider, () => {
 
       await userEvent.keyboard('{ArrowDown}');
       await expect.element(spin).toHaveValue('10');
-      expect(componentClassInstance.value()).toBe(10);
 
       await userEvent.keyboard('{PageDown}');
       await expect.element(spin).toHaveValue('10');
-      expect(componentClassInstance.value()).toBe(10);
     });
 
     it('prevents the default behavior of every stepping key', async () => {
       const { locator } = await render(Slider);
       const spinElement = locator.getByRole('spinbutton').element();
 
-      for (const key of ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown']) {
-        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
-        spinElement.dispatchEvent(event);
-        expect(
-          event.defaultPrevented,
-          `expected ${key} default behavior to be prevented`
-        ).toBeTruthy();
-      }
+      expect(keydownPrevented(spinElement, 'ArrowUp')).toBe(true);
+      expect(keydownPrevented(spinElement, 'ArrowDown')).toBe(true);
+      expect(keydownPrevented(spinElement, 'PageUp')).toBe(true);
+      expect(keydownPrevented(spinElement, 'PageDown')).toBe(true);
     });
 
     it('continues to commit the typed value with Enter', async () => {
-      const { locator, componentClassInstance } = await render(Slider);
+      const { locator } = await render(Slider);
       const spin = locator.getByRole('spinbutton');
 
       await spin.fill('42');
@@ -1168,29 +1091,26 @@ describe(Slider, () => {
 
       await expect.element(spin).toHaveValue('42');
       await expect.element(locator.getByRole('slider')).toHaveAttribute('aria-valuenow', '42');
-      expect(componentClassInstance.value()).toBe(42);
     });
 
     it('ignores every stepping key when disabled', async () => {
-      const { locator, componentClassInstance } = await render(Slider, {
+      const { locator } = await render(Slider, {
         inputs: { disabled: true, value: 20 }
       });
       const spin = locator.getByRole('spinbutton');
       const spinElement = spin.element();
 
-      for (const key of ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown']) {
-        spinElement.dispatchEvent(
-          new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
-        );
-      }
+      dispatchKeydown(spinElement, 'ArrowUp');
+      dispatchKeydown(spinElement, 'ArrowDown');
+      dispatchKeydown(spinElement, 'PageUp');
+      dispatchKeydown(spinElement, 'PageDown');
 
       await expect.element(spin).toHaveValue('20');
       await expect.element(locator.getByRole('slider')).toHaveAttribute('aria-valuenow', '20');
-      expect(componentClassInstance.value()).toBe(20);
     });
 
     it('ignores every stepping key when readonly', async () => {
-      const { locator, componentClassInstance } = await render(Slider, {
+      const { locator } = await render(Slider, {
         inputs: { readonly: true, value: 20 }
       });
       const spin = locator.getByRole('spinbutton');
@@ -1203,7 +1123,6 @@ describe(Slider, () => {
 
       await expect.element(spin).toHaveValue('20');
       await expect.element(locator.getByRole('slider')).toHaveAttribute('aria-valuenow', '20');
-      expect(componentClassInstance.value()).toBe(20);
     });
   });
 });

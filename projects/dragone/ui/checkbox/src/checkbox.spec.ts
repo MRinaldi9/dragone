@@ -1,51 +1,45 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Component, signal, viewChild } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { render } from '@wismaz/vitest-browser-angular';
-import { NgpCheckbox } from 'ng-primitives/checkbox';
 
 import { Checkbox } from './checkbox';
 
-const setupForm = async () => {
+function setupForm() {
   @Component({
     imports: [FormField, Checkbox],
-    template: `<drgn-checkbox [formField]="field" />`
+    template: `
+      <drgn-checkbox [formField]="field" />
+      <span data-testid="form-value">{{ field().value() }}</span>
+    `
   })
   class FormCmp {
     readonly field = form(signal(false));
-    readonly stateDir = viewChild.required(NgpCheckbox);
   }
 
-  return await render(FormCmp);
-};
+  return render(FormCmp);
+}
 
 describe(Checkbox, () => {
-  const checked = signal(false);
-  const disabled = signal(false);
+  it('starts unchecked', async () => {
+    const checked = signal(false);
+    const { locator } = await render(Checkbox, { inputs: { checked } as any });
 
-  afterEach(() => {
-    checked.set(false);
-    disabled.set(false);
-  });
-
-  it('should not have been checked initially visually', async () => {
-    const { locator, componentClassInstance: component } = await render(Checkbox, {
-      inputs: { checked } as any
-    });
     await expect.element(locator).toHaveAttribute('aria-checked', 'false');
-    expect(component['checkedValue']()).toBeFalsy();
   });
 
-  it('should set disabled', async () => {
-    const { locator } = await render(Checkbox, {
-      inputs: { disabled } as any
-    });
+  it('applies the disabled state', async () => {
+    const disabled = signal(false);
+    const { locator } = await render(Checkbox, { inputs: { disabled } as any });
+
+    await expect.element(locator).not.toHaveAttribute('data-disabled');
+
     disabled.set(true);
 
     await expect.element(locator).toHaveAttribute('data-disabled');
   });
 
-  it('should change checked status if clicked', async () => {
+  it('toggles the checked state on click', async () => {
     const { locator } = await render(Checkbox);
 
     await expect.element(locator).not.toBeChecked();
@@ -56,19 +50,20 @@ describe(Checkbox, () => {
   });
 
   describe('forms integration', () => {
-    it('start form integration', async () => {
-      const { componentClassInstance: component } = await setupForm();
+    it('starts unchecked in the form', async () => {
+      const { locator } = await setupForm();
 
-      expect(component.stateDir().checked()).toBeFalsy();
-      expect(component.field().value()).toBeFalsy();
+      await expect.element(locator.getByRole('checkbox')).not.toBeChecked();
+      await expect.element(locator.getByTestId('form-value')).toHaveTextContent('false');
     });
 
-    it('should update form value on click', async () => {
-      const { componentClassInstance: component, locator } = await setupForm();
+    it('updates the form value on click', async () => {
+      const { locator } = await setupForm();
 
       await locator.getByRole('checkbox').click();
-      expect(component.stateDir().checked()).toBeTruthy();
-      expect(component.field().value()).toBeTruthy();
+
+      await expect.element(locator.getByRole('checkbox')).toBeChecked();
+      await expect.element(locator.getByTestId('form-value')).toHaveTextContent('true');
     });
   });
 });

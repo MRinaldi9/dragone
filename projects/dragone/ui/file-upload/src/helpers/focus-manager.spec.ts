@@ -1,108 +1,78 @@
-import { Component, type ElementRef } from '@angular/core';
-import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
+import { Component, input, ElementRef, type Signal, signal, viewChild } from '@angular/core';
+import { render } from '@wismaz/vitest-browser-angular';
 
+import { FocusElement } from './focus-element';
 import { FocusManager } from './focus-manager';
 
 @Component({
-  imports: [FocusManager],
-  template: `<ul drgnFocusManager [fallbackElement]="fallbackElement"></ul>`
+  imports: [FocusManager, FocusElement],
+  template: `
+    <button #upload type="button">Upload</button>
+    <button type="button" (click)="focusManager.focusNext('missing')">Focus missing key</button>
+    <ul #focusManager="focusManager" drgnFocusManager [fallbackElement]="fallback()">
+      @for (item of items(); track item) {
+        <li [drgnFocusElement]="item">
+          <button
+            type="button"
+            [disabled]="disabledItem() === item"
+            (click)="focusManager.focusNext(item)"
+          >
+            {{ item }}
+          </button>
+        </li>
+      }
+    </ul>
+  `
 })
-class HostManagerComponent {
-  readonly fallbackNative = document.createElement('button');
-  readonly fallbackElement = { nativeElement: this.fallbackNative } as ElementRef<HTMLElement>;
+class HostWithFocusItems {
+  readonly items = input<string[]>(['first', 'second']);
+  readonly disabledItem = input<string | null>(null);
+  readonly fallback = viewChild.required('upload', { read: ElementRef });
 }
 
 describe(FocusManager, () => {
-  let fixture: ComponentFixture<HostManagerComponent>;
-  let host: HostManagerComponent;
-  let focusManager: FocusManager;
+  const mountFocusHost = async (
+    options: {
+      items?: Signal<string[]>;
+      disabledItem?: Signal<string | null>;
+    } = {}
+  ) => {
+    const items = options.items ?? signal(['first', 'second']);
+    const disabledItem = options.disabledItem ?? signal<string | null>(null);
+    const { locator } = await render(HostWithFocusItems, { inputs: { items, disabledItem } });
 
-  const createButton = (disabled = false): HTMLButtonElement => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.disabled = disabled;
-    fixture.nativeElement.append(button);
-    return button;
+    return { locator };
   };
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [HostManagerComponent]
-    }).compileComponents();
+  it('focuses the next registered button', async () => {
+    const { locator } = await mountFocusHost();
 
-    fixture = TestBed.createComponent(HostManagerComponent);
-    host = fixture.componentInstance;
-    await fixture.whenStable();
+    await locator.getByRole('button', { name: 'first' }).click();
 
-    const managerDebugEl = fixture.debugElement.query(By.directive(FocusManager));
-    focusManager = managerDebugEl.injector.get(FocusManager);
-
-    fixture.nativeElement.append(host.fallbackNative);
+    await expect.element(locator.getByRole('button', { name: 'second' })).toHaveFocus();
   });
 
-  afterEach(() => {
-    host.fallbackNative.remove();
+  it('wraps to the previous button from the last item', async () => {
+    const { locator } = await mountFocusHost();
+
+    await locator.getByRole('button', { name: 'second' }).click();
+
+    await expect.element(locator.getByRole('button', { name: 'first' })).toHaveFocus();
   });
 
-  it('should keep fallback input bound from host', () => {
-    expect(focusManager.fallbackElement()).toBe(host.fallbackElement);
+  it('falls back to the fallback element when the next button is disabled', async () => {
+    const { locator } = await mountFocusHost({ disabledItem: signal('second') });
+
+    await locator.getByRole('button', { name: 'first' }).click();
+
+    await expect.element(locator.getByRole('button', { name: 'Upload' })).toHaveFocus();
   });
 
-  it('should focus next element when current has an enabled next', () => {
-    const first = createButton();
-    const second = createButton();
+  it('falls back to the fallback element when the key is not tracked', async () => {
+    const { locator } = await mountFocusHost({ items: signal([]) });
 
-    focusManager.register('first', first);
-    focusManager.register('second', second);
+    await locator.getByRole('button', { name: 'Focus missing key' }).click();
 
-    focusManager.focusNext('first');
-
-    expect(document.activeElement).toBe(second);
-  });
-
-  it('should focus previous element when current is the last item', () => {
-    const first = createButton();
-    const second = createButton();
-
-    focusManager.register('first', first);
-    focusManager.register('second', second);
-
-    focusManager.focusNext('second');
-
-    expect(document.activeElement).toBe(first);
-  });
-
-  it('should focus fallback when computed neighbour is disabled', () => {
-    const first = createButton();
-    const disabledSecond = createButton(true);
-
-    focusManager.register('first', first);
-    focusManager.register('second', disabledSecond);
-
-    focusManager.focusNext('first');
-
-    expect(document.activeElement).toBe(host.fallbackNative);
-  });
-
-  it('should focus fallback when filename is not tracked', () => {
-    focusManager.focusNext('missing');
-
-    expect(document.activeElement).toBe(host.fallbackNative);
-  });
-
-  it('should remove an item from navigation when unregister is called', () => {
-    const first = createButton();
-    const second = createButton();
-    const third = createButton();
-
-    focusManager.register('first', first);
-    focusManager.register('second', second);
-    focusManager.register('third', third);
-    focusManager.unregister('second');
-
-    focusManager.focusNext('first');
-
-    expect(document.activeElement).toBe(third);
+    await expect.element(locator.getByRole('button', { name: 'Upload' })).toHaveFocus();
   });
 });

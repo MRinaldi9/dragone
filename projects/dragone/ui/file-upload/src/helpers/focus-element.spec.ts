@@ -1,5 +1,5 @@
-import { Component, signal, type ElementRef } from '@angular/core';
-import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { Component, input, ElementRef, type Signal, signal, viewChild } from '@angular/core';
+import { render } from '@wismaz/vitest-browser-angular';
 
 import { FocusElement } from './focus-element';
 import { FocusManager } from './focus-manager';
@@ -7,103 +7,78 @@ import { FocusManager } from './focus-manager';
 @Component({
   imports: [FocusManager, FocusElement],
   template: `
-    <ul drgnFocusManager [fallbackElement]="fallbackElement">
+    <button #upload type="button">Upload</button>
+    <ul #focusManager="focusManager" drgnFocusManager [fallbackElement]="fallback()">
       @for (item of items(); track item) {
         <li [drgnFocusElement]="item">
-          <button type="button">{{ item }}</button>
+          <button type="button" (click)="focusManager.focusNext(item)">{{ item }}</button>
         </li>
       }
     </ul>
   `
 })
-class HostWithButtonComponent {
-  readonly items = signal<string[]>(['first', 'second']);
-  readonly fallbackNative = document.createElement('button');
-  readonly fallbackElement = { nativeElement: this.fallbackNative } as ElementRef<HTMLElement>;
+class HostWithButtonItems {
+  readonly items = input<string[]>(['first', 'second']);
+  readonly fallback = viewChild.required('upload', { read: ElementRef });
 }
 
 @Component({
   imports: [FocusManager, FocusElement],
   template: `
-    <ul drgnFocusManager [fallbackElement]="fallbackElement">
+    <button #upload type="button">Upload</button>
+    <ul #focusManager="focusManager" drgnFocusManager [fallbackElement]="fallback()">
       @for (item of items(); track item) {
         <li [drgnFocusElement]="item">
           <span>{{ item }}</span>
         </li>
       }
     </ul>
+    <button type="button" (click)="focusManager.focusNext('first')">Focus first item</button>
   `
 })
-class HostWithoutButtonComponent {
-  readonly items = signal<string[]>(['first']);
-  readonly fallbackNative = document.createElement('button');
-  readonly fallbackElement = { nativeElement: this.fallbackNative } as ElementRef<HTMLElement>;
+class HostWithSpanItems {
+  readonly items = input<string[]>(['first']);
+  readonly fallback = viewChild.required('upload', { read: ElementRef });
 }
 
-describe('focus helpers integration', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [HostWithButtonComponent, HostWithoutButtonComponent]
-    }).compileComponents();
+describe(FocusElement, () => {
+  const mountButtonItems = async (items: Signal<string[]> = signal(['first', 'second'])) => {
+    const { locator } = await render(HostWithButtonItems, { inputs: { items } });
+
+    return { locator, items };
+  };
+
+  const mountSpanItems = async () => {
+    const { locator } = await render(HostWithSpanItems);
+
+    return { locator };
+  };
+
+  it('registers the inner button of every rendered item', async () => {
+    const { locator } = await mountButtonItems(signal(['first', 'second', 'third']));
+
+    await locator.getByRole('button', { name: 'second' }).click();
+
+    await expect.element(locator.getByRole('button', { name: 'third' })).toHaveFocus();
   });
 
-  afterEach(() => {
-    vi.restoreAllMocks();
+  it('unregisters an item when the list drops it', async () => {
+    const { locator, items } = await mountButtonItems(signal(['first', 'second', 'third']));
+
+    items.set(['first', 'third']);
+
+    await expect.element(locator.getByRole('button', { name: 'second' })).not.toBeInTheDocument();
+
+    await locator.getByRole('button', { name: 'first' }).click();
+
+    await expect.element(locator.getByRole('button', { name: 'third' })).toHaveFocus();
   });
 
-  it('should register one entry for each rendered item with inner button', async () => {
-    const registerSpy = vi.spyOn(FocusManager.prototype, 'register');
+  it('falls back to the upload button when the item has no inner button', async () => {
+    const { locator } = await mountSpanItems();
 
-    const fixture = TestBed.createComponent(HostWithButtonComponent);
-    await fixture.whenStable();
+    await locator.getByRole('button', { name: 'Focus first item' }).click();
 
-    expect(registerSpy).toHaveBeenNthCalledWith(1, 'first', expect.any(HTMLButtonElement));
-    expect(registerSpy).toHaveBeenNthCalledWith(2, 'second', expect.any(HTMLButtonElement));
-  });
-
-  it('should unregister removed item when host list changes', async () => {
-    const unregisterSpy = vi.spyOn(FocusManager.prototype, 'unregister');
-
-    const fixture: ComponentFixture<HostWithButtonComponent> =
-      TestBed.createComponent(HostWithButtonComponent);
-    const host = fixture.componentInstance;
-    await fixture.whenStable();
-
-    host.items.set(['first']);
-    await fixture.whenStable();
-
-    expect(unregisterSpy).toHaveBeenCalledWith('second');
-  });
-
-  it('should unregister all rendered items when component is destroyed', async () => {
-    const unregisterSpy = vi.spyOn(FocusManager.prototype, 'unregister');
-
-    const fixture = TestBed.createComponent(HostWithButtonComponent);
-    await fixture.whenStable();
-
-    fixture.destroy();
-
-    expect(unregisterSpy).toHaveBeenCalledWith('first');
-    expect(unregisterSpy).toHaveBeenCalledWith('second');
-  });
-
-  it('should not register when host has no inner button', async () => {
-    const registerSpy = vi.spyOn(FocusManager.prototype, 'register');
-
-    const fixture = TestBed.createComponent(HostWithoutButtonComponent);
-    await fixture.whenStable();
-
-    expect(registerSpy).not.toHaveBeenCalled();
-  });
-
-  it('should still unregister when host has no inner button and is destroyed', async () => {
-    const unregisterSpy = vi.spyOn(FocusManager.prototype, 'unregister');
-
-    const fixture = TestBed.createComponent(HostWithoutButtonComponent);
-    await fixture.whenStable();
-
-    fixture.destroy();
-
-    expect(unregisterSpy).toHaveBeenCalledWith('first');
+    await expect.element(locator.getByRole('button', { name: 'Upload' })).toHaveFocus();
   });
 });

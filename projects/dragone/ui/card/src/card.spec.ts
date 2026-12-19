@@ -36,61 +36,65 @@ class TestHostCard {
 }
 
 describe(Card, () => {
-  const type = signal<CardType>('portrait');
-  const layout = signal<LayoutType>('desktop');
-  const theme = signal<'light' | 'dark'>('light');
+  async function mountCard() {
+    const type = signal<CardType>('portrait');
+    const layout = signal<LayoutType>('desktop');
+    const theme = signal<'light' | 'dark'>('light');
 
-  afterEach(() => {
-    type.set('portrait');
-    layout.set('desktop');
-    theme.set('light');
-  });
+    const { locator } = await render(TestHostCard, { inputs: { type, layout, theme } });
 
-  it('must render with default portrait type and desktop layout', async () => {
-    const { locator } = await render(TestHostCard);
+    return { locator, type, layout, theme };
+  }
+
+  it('renders with the default portrait type and desktop layout', async () => {
+    const { locator } = await mountCard();
     const card = locator.getByTestId('card');
+
     await expect.element(card).toHaveAttribute('data-type', 'portrait');
     await expect.element(card).toHaveAttribute('data-layout', 'desktop');
   });
 
-  it('must reflect the type on the host', async () => {
-    const { locator } = await render(TestHostCard, { inputs: { type } });
-    const card = locator.getByTestId('card');
+  it('reflects the type on the host', async () => {
+    const { locator, type } = await mountCard();
+
     type.set('landscape');
-    await expect.element(card).toHaveAttribute('data-type', 'landscape');
+
+    await expect.element(locator.getByTestId('card')).toHaveAttribute('data-type', 'landscape');
   });
 
-  it('must reflect the layout on the host', async () => {
-    const { locator } = await render(TestHostCard, { inputs: { layout } });
-    const card = locator.getByTestId('card');
+  it('reflects the layout on the host', async () => {
+    const { locator, layout } = await mountCard();
+
     layout.set('mobile');
-    await expect.element(card).toHaveAttribute('data-layout', 'mobile');
+
+    await expect.element(locator.getByTestId('card')).toHaveAttribute('data-layout', 'mobile');
   });
 
-  it('must propagate type and layout to body, header and footer', async () => {
-    const { locator } = await render(TestHostCard, { inputs: { type, layout } });
+  it('propagates type and layout to body, header and footer', async () => {
+    const { locator, type, layout } = await mountCard();
+
     type.set('process');
     layout.set('mobile');
-    const body = locator.getByTestId('body');
-    const header = locator.getByTestId('header');
-    const footer = locator.getByTestId('footer');
-    await expect.element(body).toHaveAttribute('data-type', 'process');
-    await expect.element(body).toHaveAttribute('data-layout', 'mobile');
-    await expect.element(header).toHaveAttribute('data-type', 'process');
-    await expect.element(header).toHaveAttribute('data-layout', 'mobile');
-    await expect.element(footer).toHaveAttribute('data-type', 'process');
-    await expect.element(footer).toHaveAttribute('data-layout', 'mobile');
+
+    await expect.element(locator.getByTestId('body')).toHaveAttribute('data-type', 'process');
+    await expect.element(locator.getByTestId('body')).toHaveAttribute('data-layout', 'mobile');
+    await expect.element(locator.getByTestId('header')).toHaveAttribute('data-type', 'process');
+    await expect.element(locator.getByTestId('header')).toHaveAttribute('data-layout', 'mobile');
+    await expect.element(locator.getByTestId('footer')).toHaveAttribute('data-type', 'process');
+    await expect.element(locator.getByTestId('footer')).toHaveAttribute('data-layout', 'mobile');
   });
 
-  it('must apply dark theme via data-theme', async () => {
-    const { locator } = await render(TestHostCard, { inputs: { theme } });
-    const card = locator.getByTestId('card');
+  it('applies the dark theme via data-theme', async () => {
+    const { locator, theme } = await mountCard();
+
     theme.set('dark');
-    await expect.element(card).toHaveAttribute('data-theme', 'dark');
+
+    await expect.element(locator.getByTestId('card')).toHaveAttribute('data-theme', 'dark');
   });
 
-  it('must project content', async () => {
-    const { locator } = await render(TestHostCard);
+  it('projects content', async () => {
+    const { locator } = await mountCard();
+
     await expect.element(locator.getByText('Categoria')).toBeVisible();
     await expect.element(locator.getByText('13 Nov 2021')).toBeVisible();
     await expect.element(locator.getByText('Title')).toBeVisible();

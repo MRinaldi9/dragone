@@ -1,7 +1,6 @@
-import { Component, input, output, signal, viewChild } from '@angular/core';
+import { Component, input, output, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { render } from '@wismaz/vitest-browser-angular';
-import { NgpSelect } from 'ng-primitives/select';
 import { page } from 'vitest/browser';
 
 import { Select } from './select';
@@ -11,41 +10,11 @@ interface TestOption {
   value: string;
 }
 
-const setupForm = (
-  options: (TestOption | string)[] = [
-    { label: 'Opzione A', value: 'a' },
-    { label: 'Opzione B', value: 'b' }
-  ],
-  optionLabel?: string,
-  optionValue?: string,
-  multiple = false,
-  compare = Object.is
-) => {
-  @Component({
-    imports: [FormField, Select],
-    template: `
-      <drgn-select
-        [formField]="field"
-        [options]="options()"
-        [optionLabel]="optionLabel()"
-        [optionValue]="optionValue()"
-        [multiple]="multiple()"
-        [compare]="compare()"
-      />
-    `
-  })
-  class FormCmp {
-    readonly field = form(signal(''));
-    readonly stateDir = viewChild.required(NgpSelect);
-    readonly options = signal(options);
-    readonly optionLabel = signal(optionLabel);
-    readonly optionValue = signal(optionValue);
-    readonly multiple = signal(multiple);
-    readonly compare = signal(compare);
-  }
-
-  return render(FormCmp);
-};
+const objectOptions: TestOption[] = [
+  { label: 'Opzione A', value: 'a' },
+  { label: 'Opzione B', value: 'b' },
+  { label: 'Opzione C', value: 'c' }
+];
 
 @Component({
   imports: [Select],
@@ -67,82 +36,88 @@ class TestHostComponent {
   readonly valueChange = output<unknown>();
 }
 
+@Component({
+  imports: [Select],
+  template: `<drgn-select [offset]="20" [options]="options()" />`
+})
+class OffsetCmp {
+  readonly options = signal(['foo', 'bar']);
+}
+
+@Component({
+  imports: [Select],
+  template: `<drgn-select [value]="value()" [options]="options()" />`
+})
+class ValueCmp {
+  readonly value = signal('bar');
+  readonly options = signal(['foo', 'bar']);
+}
+
 describe(Select, () => {
-  const placeholder = signal('');
-  const optionLabel = signal('');
-  const options = signal<TestOption[]>([
-    { label: 'Opzione A', value: 'a' },
-    { label: 'Opzione B', value: 'b' },
-    { label: 'Opzione C', value: 'c' }
-  ]);
-  const ariaLabel = signal('');
+  async function mountSelect() {
+    const placeholder = signal('');
+    const optionLabel = signal('');
+    const ariaLabel = signal('');
+    const options = signal<TestOption[]>(objectOptions);
+    const valueChange = vi.fn<(value: unknown) => void>();
 
-  afterEach(() => {
-    placeholder.set('');
-    optionLabel.set('');
-    options.set([
-      { label: 'Opzione A', value: 'a' },
-      { label: 'Opzione B', value: 'b' },
-      { label: 'Opzione C', value: 'c' }
-    ]);
-    ariaLabel.set('');
+    const { locator } = await render(TestHostComponent, {
+      inputs: { options, placeholder, optionLabel, ariaLabel },
+      outputs: { valueChange }
+    });
+
+    return { locator, options, placeholder, optionLabel, ariaLabel, valueChange };
+  }
+
+  it('renders the select trigger', async () => {
+    const { locator } = await mountSelect();
+
+    await expect.element(locator.getByRole('combobox')).toBeVisible();
   });
 
-  it('should create', async () => {
-    const { locator } = await render(TestHostComponent, {
-      inputs: { options, placeholder, optionLabel, ariaLabel }
-    });
-    await expect.element(locator).toBeTruthy();
-  });
+  it('shows the placeholder when no value is set', async () => {
+    const { locator, placeholder } = await mountSelect();
 
-  it('should render placeholder when no value is set', async () => {
-    const { locator } = await render(TestHostComponent, {
-      inputs: { options, placeholder, optionLabel, ariaLabel }
-    });
     placeholder.set('Scegli un valore');
-    const placeholderEl = locator.getByTestId('placeholder');
-    await expect.element(placeholderEl).toBeInTheDocument();
+
+    await expect.element(locator.getByTestId('placeholder')).toBeInTheDocument();
   });
 
-  it.each(options())('should render mapped label when a value is set', async ({ label }) => {
-    const { locator } = await render(TestHostComponent, {
-      inputs: { options, placeholder, optionLabel, ariaLabel }
-    });
+  it('renders the mapped labels for object options when the panel opens', async () => {
+    const { locator, optionLabel } = await mountSelect();
+
     optionLabel.set('label');
     await locator.getByRole('combobox').click();
-    const optionEl = page.getByText(label);
-    await expect.element(optionEl).toBeInTheDocument();
+
+    await expect.element(page.getByRole('option', { name: 'Opzione A' })).toBeInTheDocument();
+    await expect.element(page.getByRole('option', { name: 'Opzione B' })).toBeInTheDocument();
+    await expect.element(page.getByRole('option', { name: 'Opzione C' })).toBeInTheDocument();
   });
 
-  it('should set aria-label when provided', async () => {
-    const { locator } = await render(TestHostComponent, {
-      inputs: { options, placeholder, optionLabel, ariaLabel }
-    });
+  it('sets aria-label when provided', async () => {
+    const { locator, placeholder, ariaLabel } = await mountSelect();
     const combobox = locator.getByRole('combobox');
+
     placeholder.set('Scegli un valore');
     await expect.element(combobox).toHaveAttribute('aria-label', 'Scegli un valore');
+
     ariaLabel.set('Custom aria label');
     await expect.element(combobox).toHaveAttribute('aria-label', 'Custom aria label');
   });
 
-  it('should emit valueChange once per option selection', async () => {
-    const valueChangeSpy = vi.fn<(value: unknown) => void>();
-    const { locator } = await render(TestHostComponent, {
-      inputs: { options, placeholder, optionLabel, ariaLabel },
-      outputs: { valueChange: valueChangeSpy }
-    });
+  it('emits valueChange once per option selection', async () => {
+    const { locator, optionLabel, valueChange } = await mountSelect();
+
     optionLabel.set('label');
     await locator.getByRole('combobox').click();
     await page.getByRole('option', { name: 'Opzione A' }).click();
 
-    expect(valueChangeSpy).toHaveBeenNthCalledWith(1, options()[0]);
-    expect(valueChangeSpy.mock.calls[1]).toBeUndefined();
+    expect(valueChange).toHaveBeenCalledExactlyOnceWith({ label: 'Opzione A', value: 'a' });
   });
 
-  it('should announce the empty message when there are no options', async () => {
-    const { locator } = await render(TestHostComponent, {
-      inputs: { options, placeholder, optionLabel, ariaLabel }
-    });
+  it('announces the empty message when there are no options', async () => {
+    const { locator, options } = await mountSelect();
+
     options.set([]);
     await locator.getByRole('combobox').click();
 
@@ -152,117 +127,126 @@ describe(Select, () => {
     await expect.element(page.getByRole('listbox')).not.toBeInTheDocument();
   });
 
-  it('should float the panel 8px below the trigger per the Sirio spec', async () => {
-    const { locator } = await render(TestHostComponent, {
-      inputs: { options, placeholder, optionLabel, ariaLabel }
-    });
+  it('floats the panel 8px below the trigger per the Sirio spec', async () => {
+    const { locator } = await mountSelect();
     const combobox = locator.getByRole('combobox');
+
     await combobox.click();
 
     const panel = page.getByRole('listbox').element().closest('drgn-dropdown') as HTMLElement;
     // The enter animation translates the panel while it plays, so wait for it to settle.
-    await vi.waitFor(() => {
-      const panelTop = panel.getBoundingClientRect().top;
-      const triggerBottom = combobox.element().getBoundingClientRect().bottom;
-      expect(panelTop - triggerBottom).toBeGreaterThanOrEqual(8);
-    });
+    await expect
+      .poll(() => {
+        const panelTop = panel.getBoundingClientRect().top;
+        const triggerBottom = combobox.element().getBoundingClientRect().bottom;
+        return panelTop - triggerBottom;
+      })
+      .toBeGreaterThanOrEqual(8);
   });
 
-  it('should let the consumer override the panel offset', async () => {
-    @Component({
-      imports: [Select],
-      template: `<drgn-select [offset]="20" [options]="options()" />`
-    })
-    class OffsetCmp {
-      readonly options = signal(['foo', 'bar']);
-    }
-
+  it('lets the consumer override the panel offset', async () => {
     const { locator } = await render(OffsetCmp);
     const combobox = locator.getByRole('combobox');
+
     await combobox.click();
 
     const panel = page.getByRole('listbox').element().closest('drgn-dropdown') as HTMLElement;
-    await vi.waitFor(() => {
-      const panelTop = panel.getBoundingClientRect().top;
-      const triggerBottom = combobox.element().getBoundingClientRect().bottom;
-      expect(panelTop - triggerBottom).toBeGreaterThanOrEqual(20);
-    });
+    await expect
+      .poll(() => {
+        const panelTop = panel.getBoundingClientRect().top;
+        const triggerBottom = combobox.element().getBoundingClientRect().bottom;
+        return panelTop - triggerBottom;
+      })
+      .toBeGreaterThanOrEqual(20);
   });
 
   describe('form integration', () => {
-    it('should update form field value on simple option select', async () => {
-      const { componentClassInstance: component, locator } = await setupForm(['foo', 'bar']);
-      expect(component.field().value()).toBe('');
+    async function mountSelectForm(
+      options: (TestOption | string)[],
+      optionLabel?: string,
+      optionValue?: string,
+      multiple = false,
+      compare = Object.is
+    ) {
+      @Component({
+        imports: [FormField, Select],
+        template: `
+          <drgn-select
+            [formField]="field"
+            [options]="options()"
+            [optionLabel]="optionLabel()"
+            [optionValue]="optionValue()"
+            [multiple]="multiple()"
+            [compare]="compare()"
+          />
+          <span data-testid="form-value">{{ field().value() }}</span>
+          <button data-testid="set-value" (click)="field().value.set('bar')">Bar</button>
+        `
+      })
+      class FormCmp {
+        readonly field = form(signal(''));
+        readonly options = signal(options);
+        readonly optionLabel = signal(optionLabel);
+        readonly optionValue = signal(optionValue);
+        readonly multiple = signal(multiple);
+        readonly compare = signal(compare);
+      }
 
-      const select = locator.getByRole('combobox');
-      await select.click();
+      const { locator } = await render(FormCmp);
+
+      return { locator, formValue: locator.getByTestId('form-value') };
+    }
+
+    it('updates the form field value on simple option select', async () => {
+      const { locator, formValue } = await mountSelectForm(['foo', 'bar']);
+      await expect.element(formValue).toHaveTextContent('');
+
+      await locator.getByRole('combobox').click();
       await page.getByRole('option', { name: 'foo' }).click();
 
-      expect(component.field().value()).toBe('foo');
-      expect(component.stateDir().value()).toBe('foo');
+      await expect.element(formValue).toHaveTextContent('foo');
+      await expect.element(locator.getByRole('combobox')).toMatchTextContent('foo');
     });
 
-    it('should update form field value on object option select', async () => {
-      const { componentClassInstance: component, locator } = await setupForm(
-        options(),
-        'label',
-        'value'
-      );
-      expect(component.field().value()).toBe('');
+    it('updates the form field value on object option select', async () => {
+      const { locator, formValue } = await mountSelectForm(objectOptions, 'label', 'value');
+      await expect.element(formValue).toHaveTextContent('');
 
-      const select = locator.getByRole('combobox');
-      await select.click();
+      await locator.getByRole('combobox').click();
       await page.getByRole('option', { name: 'Opzione A' }).click();
 
-      expect(component.field().value()).toBe('a');
-      expect(component.stateDir().value()).toBe('a');
+      await expect.element(formValue).toHaveTextContent('a');
+      await expect.element(locator.getByRole('combobox')).toHaveTextContent('a');
     });
 
-    it('should map output values for multiple object selection', async () => {
-      const { componentClassInstance: component, locator } = await setupForm(
-        options(),
-        'label',
-        'value',
-        true
-      );
-      expect(component.field().value()).toBe('');
+    it('maps output values for multiple object selection', async () => {
+      const { locator, formValue } = await mountSelectForm(objectOptions, 'label', 'value', true);
+      await expect.element(formValue).toHaveTextContent('');
 
-      const select = locator.getByRole('combobox');
-      await select.click();
-
+      await locator.getByRole('combobox').click();
       await page.getByRole('option', { name: 'Opzione A' }).click();
       await page.getByRole('option', { name: 'Opzione B' }).click();
 
-      expect(component.field().value()).toEqual(['a', 'b']);
-      expect(component.stateDir().value()).toEqual(['a', 'b']);
+      await expect.element(formValue).toHaveTextContent('a,b');
+      await expect.element(locator.getByRole('combobox')).toHaveTextContent('a,b');
     });
 
-    it('should update select value when form field value is set programmatically', async () => {
-      expect.hasAssertions();
-      const { componentClassInstance: component } = await setupForm(['foo', 'bar']);
+    it('updates the select display when the form field value is set programmatically', async () => {
+      const { locator, formValue } = await mountSelectForm(['foo', 'bar']);
 
-      component.field().value.set('bar');
+      await locator.getByTestId('set-value').click();
 
-      await vi.waitFor(() => expect(component.stateDir().value()).toBe('bar'));
-      expect(component.field().value()).toBe('bar');
+      await expect.element(formValue).toHaveTextContent('bar');
+      await expect.element(locator.getByRole('combobox')).toMatchTextContent('bar');
     });
 
-    it('should forward a direct [value] binding to NgpSelect', async () => {
-      @Component({
-        imports: [Select],
-        template: `<drgn-select [value]="value()" [options]="options()" />`
-      })
-      class ValueCmp {
-        readonly value = signal('bar');
-        readonly options = signal(['foo', 'bar']);
-        readonly stateDir = viewChild.required(NgpSelect);
-      }
+    it('forwards a direct [value] binding to the select display', async () => {
+      const { locator } = await render(ValueCmp);
 
-      const { componentClassInstance: component } = await render(ValueCmp);
-      expect(component.stateDir().value()).toBe('bar');
+      await expect.element(locator.getByRole('combobox')).toMatchTextContent('bar');
     });
 
-    it('should select option using custom compare function', async () => {
+    it('selects the option matching via a custom compare function', async () => {
       const compareByValue = (first: TestOption | null, second: TestOption | null): boolean => {
         if (!first || !second) {
           return first === second;
@@ -270,20 +254,19 @@ describe(Select, () => {
         return first.value === second.value;
       };
 
-      const { componentClassInstance: component, locator } = await setupForm(
-        options(),
+      const { locator, formValue } = await mountSelectForm(
+        objectOptions,
         'label',
         'value',
         false,
         compareByValue
       );
 
-      const select = locator.getByRole('combobox');
-      await select.click();
+      await locator.getByRole('combobox').click();
       await page.getByRole('option', { name: 'Opzione A' }).click();
 
-      expect(component.field().value()).toBe('a');
-      expect(component.stateDir().value()).toBe('a');
+      await expect.element(formValue).toHaveTextContent('a');
+      await expect.element(locator.getByRole('combobox')).toHaveTextContent('a');
     });
   });
 });

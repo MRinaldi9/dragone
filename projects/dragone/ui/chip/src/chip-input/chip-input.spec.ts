@@ -8,44 +8,54 @@ const validSvgIcon =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg>';
 
 describe(ChipInput, () => {
-  const label = signal('Test Chip');
-  const disabled = signal(false);
-  const removeAriaLabel = signal<string | undefined>(undefined);
-  const removeSpy = vi.fn<() => void>();
+  async function mountChipInput() {
+    const label = signal('Test Chip');
+    const disabled = signal(false);
+    const removeAriaLabel = signal<string | undefined>(undefined);
+    const remove = vi.fn<() => void>();
 
-  afterEach(() => {
-    label.set('Test Chip');
-    disabled.set(false);
-    removeAriaLabel.set(undefined);
-    removeSpy.mockClear();
-  });
+    const { locator } = await render(ChipInput, {
+      inputs: { label, disabled, removeAriaLabel },
+      outputs: { remove }
+    });
 
-  it('should render the label', async () => {
-    const { locator } = await render(ChipInput, { inputs: { label } });
+    return { locator, label, disabled, removeAriaLabel, remove };
+  }
+
+  async function mountChipInputWithIcon() {
+    const label = signal('Test Chip');
+
+    const { locator } = await render(ChipInput, {
+      inputs: { label, icon: signal(validSvgIcon) }
+    });
+
+    return { locator };
+  }
+
+  it('renders the label', async () => {
+    const { locator } = await mountChipInput();
 
     await expect.element(locator.getByText('Test Chip')).toBeInTheDocument();
   });
 
-  it('should use the label to build the default remove aria-label', async () => {
-    const { locator } = await render(ChipInput, { inputs: { label } });
+  it('builds the default remove aria-label from the label', async () => {
+    const { locator } = await mountChipInput();
 
-    const closeButton = locator.getByRole('button');
-    await expect.element(closeButton).toHaveAttribute('aria-label', 'Remove Test Chip');
+    await expect
+      .element(locator.getByRole('button'))
+      .toHaveAttribute('aria-label', 'Remove Test Chip');
   });
 
-  it('should emit remove when the close button is clicked', async () => {
-    const { locator } = await render(ChipInput, {
-      inputs: { label },
-      outputs: { remove: removeSpy }
-    });
+  it('emits remove when the close button is clicked', async () => {
+    const { locator, remove } = await mountChipInput();
 
     await locator.getByRole('button').click();
 
-    expect(removeSpy).toHaveBeenCalledOnce();
+    expect(remove).toHaveBeenCalledOnce();
   });
 
-  it('should update the rendered label and aria-label reactively', async () => {
-    const { locator } = await render(ChipInput, { inputs: { label } });
+  it('updates the rendered label and aria-label reactively', async () => {
+    const { locator, label } = await mountChipInput();
 
     label.set('Nuova chip');
 
@@ -55,20 +65,16 @@ describe(ChipInput, () => {
       .toHaveAttribute('aria-label', 'Remove Nuova chip');
   });
 
-  it('should prioritize removeAriaLabel over the default', async () => {
-    const { locator } = await render(ChipInput, {
-      inputs: { label, removeAriaLabel }
-    });
+  it('prioritizes removeAriaLabel over the default', async () => {
+    const { locator, removeAriaLabel } = await mountChipInput();
 
     removeAriaLabel.set('Elimina chip');
 
     await expect.element(locator.getByRole('button')).toHaveAttribute('aria-label', 'Elimina chip');
   });
 
-  it('should disable the close button and mark the host as disabled', async () => {
-    const { locator } = await render(ChipInput, {
-      inputs: { label, disabled }
-    });
+  it('disables the close button and marks the host as disabled', async () => {
+    const { locator, disabled } = await mountChipInput();
 
     disabled.set(true);
 
@@ -76,42 +82,39 @@ describe(ChipInput, () => {
     await expect.element(locator).toHaveAttribute('data-disabled');
   });
 
-  it('should not emit remove when the close button is disabled', async () => {
-    const { locator } = await render(ChipInput, {
-      inputs: { label, disabled },
-      outputs: { remove: removeSpy }
-    });
+  it('keeps remove from firing while the close button is disabled', async () => {
+    const { locator, disabled, remove } = await mountChipInput();
 
     disabled.set(true);
 
     await expect.element(locator.getByRole('button')).toBeDisabled();
-    expect(removeSpy).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
   });
 
-  it('should render the leading icon hidden from the accessibility tree', async () => {
-    const { locator } = await render(ChipInput, {
-      inputs: { label, icon: signal(validSvgIcon) }
-    });
-    const leadingIcon = locator.getByTestId('leading-icon');
-    await expect.element(leadingIcon).toHaveAttribute('aria-hidden', 'true');
+  it('renders the leading icon hidden from the accessibility tree', async () => {
+    const { locator } = await mountChipInputWithIcon();
+
+    await expect
+      .element(locator.getByTestId('leading-icon'))
+      .toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('should not render the leading icon when none is provided', async () => {
-    const { locator } = await render(ChipInput, { inputs: { label } });
+  it('does not render the leading icon when none is provided', async () => {
+    const { locator } = await mountChipInput();
 
     await expect.element(locator.getByTestId('leading-icon')).not.toBeInTheDocument();
   });
 
-  it('should expose a keyboard-accessible close button', async () => {
-    const { locator } = await render(ChipInput, { inputs: { label } });
+  it('focuses the close button with the keyboard', async () => {
+    const { locator } = await mountChipInput();
 
     await userEvent.tab();
 
     await expect.element(locator.getByRole('button')).toHaveFocus();
   });
 
-  it('should set the host tabindex so the chip is not a tab stop', async () => {
-    const { locator } = await render(ChipInput, { inputs: { label } });
+  it('sets the host tabindex so the chip is not a tab stop', async () => {
+    const { locator } = await mountChipInput();
 
     await expect.element(locator).toHaveAttribute('tabindex', '-1');
   });

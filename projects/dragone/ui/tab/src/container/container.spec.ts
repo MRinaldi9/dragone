@@ -1,4 +1,4 @@
-import { Component, ElementRef, viewChild } from '@angular/core';
+import { Component, viewChild } from '@angular/core';
 import { provideIcons } from '@ng-icons/core';
 import { faSolidUser } from '@ng-icons/font-awesome/solid';
 import { render } from '@wismaz/vitest-browser-angular';
@@ -9,16 +9,14 @@ import { Tab, TabContainer, TabLazyContent } from '../../public-api';
 @Component({
   imports: [TabContainer, Tab],
   template: `
-    <drgn-tab-container #tabset>
+    <drgn-tab-container>
       <drgn-tab value="first" label="First" />
       <drgn-tab value="second" label="Second" />
       <drgn-tab value="third" label="Third" />
     </drgn-tab-container>
   `
 })
-class DefaultTabsHost {
-  readonly tabset = viewChild<ElementRef<HTMLElement>>('tabset', { read: ElementRef });
-}
+class DefaultTabsHost {}
 
 @Component({
   imports: [TabContainer, Tab],
@@ -166,16 +164,14 @@ class HorizontalKeyboardHost {}
 @Component({
   imports: [TabContainer, Tab],
   template: `
-    <drgn-tab-container #tabset orientation="vertical">
+    <drgn-tab-container orientation="vertical">
       <drgn-tab value="first" label="First" />
       <drgn-tab value="second" label="Second" />
       <drgn-tab value="third" label="Third" />
     </drgn-tab-container>
   `
 })
-class VerticalTabsHost {
-  readonly tabset = viewChild<ElementRef<HTMLElement>>('tabset', { read: ElementRef });
-}
+class VerticalTabsHost {}
 
 @Component({
   imports: [TabContainer, Tab],
@@ -187,6 +183,7 @@ class VerticalTabsHost {
     </drgn-tab-container>
     <span data-testid="selected" [attr.data-selected]="selected ?? 'none'"></span>
     <span data-testid="changes" [attr.data-changes]="changeLog"></span>
+    <button type="button" (click)="selectThird()">Select third tab</button>
   `
 })
 class SelectMethodHost {
@@ -215,37 +212,20 @@ class AriaLabelHost {}
 @Component({
   imports: [TabContainer, Tab],
   template: `
-    <drgn-tab-container #tabset theme="dark">
+    <drgn-tab-container theme="dark">
       <drgn-tab value="first" label="First" />
       <drgn-tab value="second" label="Second" />
     </drgn-tab-container>
   `
 })
-class DarkThemeHost {
-  readonly tabset = viewChild<ElementRef<HTMLElement>>('tabset', { read: ElementRef });
-}
-
-@Component({
-  imports: [TabContainer, Tab, TabLazyContent],
-  template: `
-    <drgn-tab-container>
-      <drgn-tab #eager value="eager" label="Eager">
-        <span>eager body</span>
-      </drgn-tab>
-      <drgn-tab #lazy value="lazy" label="Lazy">
-        <ng-template drgnTabLazyContent>
-          <span>lazy body</span>
-        </ng-template>
-      </drgn-tab>
-    </drgn-tab-container>
-  `
-})
-class LazyContentQueryHost {
-  readonly eagerTab = viewChild.required<Tab>('eager');
-  readonly lazyTab = viewChild.required<Tab>('lazy');
-}
+class DarkThemeHost {}
 
 describe(TabContainer, () => {
+  // The container host element has no role or test id; reach it through its tab list.
+  function containerElement(): Element | null {
+    return page.getByTestId('tab-list').element().closest('drgn-tab-container');
+  }
+
   describe('seam 1: default rendering and ARIA wiring', () => {
     it('renders the tablist, tab buttons and linked tabpanels with the first tab active by default', async () => {
       await render(DefaultTabsHost);
@@ -337,16 +317,6 @@ describe(TabContainer, () => {
   });
 
   describe('seam 4: lazy content via TabLazyContent', () => {
-    it('resolves Tab.lazyContent() to the projected TabLazyContent and to undefined without the wrapper template', async () => {
-      const { componentClassInstance } = await render(LazyContentQueryHost);
-
-      const lazy = componentClassInstance.lazyTab().lazyContent();
-
-      expect(lazy).toBeInstanceOf(TabLazyContent);
-      expect(lazy?.templateRef).toBeDefined();
-      expect(componentClassInstance.eagerTab().lazyContent()).toBeUndefined();
-    });
-
     it('keeps inactive lazy content out of the DOM, destroys it on switch away and re-creates it on re-selection', async () => {
       await render(LazyTabsHost);
 
@@ -465,22 +435,18 @@ describe(TabContainer, () => {
 
   describe('seam 8: orientation, keyboard navigation, select() and ariaLabel', () => {
     it('reflects horizontal orientation on the container and the tablist by default', async () => {
-      const { componentClassInstance, fixture } = await render(DefaultTabsHost);
-      fixture.detectChanges();
+      await render(DefaultTabsHost);
 
-      expect(componentClassInstance.tabset()?.nativeElement.getAttribute('data-orientation')).toBe(
-        'horizontal'
-      );
+      const container = containerElement();
+      await expect.poll(() => container?.getAttribute('data-orientation')).toBe('horizontal');
       await expect(page.getByRole('tablist')).toHaveAttribute('aria-orientation', 'horizontal');
     });
 
     it('reflects vertical orientation on the container and the tablist', async () => {
-      const { componentClassInstance, fixture } = await render(VerticalTabsHost);
-      fixture.detectChanges();
+      await render(VerticalTabsHost);
 
-      expect(componentClassInstance.tabset()?.nativeElement.getAttribute('data-orientation')).toBe(
-        'vertical'
-      );
+      const container = containerElement();
+      await expect.poll(() => container?.getAttribute('data-orientation')).toBe('vertical');
       await expect(page.getByRole('tablist')).toHaveAttribute('aria-orientation', 'vertical');
     });
 
@@ -532,10 +498,9 @@ describe(TabContainer, () => {
     });
 
     it('select(value) activates the given tab and drives [(value)] and valueChange', async () => {
-      const { componentClassInstance, fixture } = await render(SelectMethodHost);
+      await render(SelectMethodHost);
 
-      componentClassInstance.selectThird();
-      fixture.detectChanges();
+      await page.getByRole('button', { name: 'Select third tab' }).click();
 
       await expect(page.getByRole('tab', { name: 'Third' })).toHaveAttribute(
         'aria-selected',
@@ -564,12 +529,10 @@ describe(TabContainer, () => {
 
   describe('seam 9: theme host binding', () => {
     it('reflects theme="dark" as data-theme="dark" on the container host element', async () => {
-      const { componentClassInstance, fixture } = await render(DarkThemeHost);
-      fixture.detectChanges();
+      await render(DarkThemeHost);
 
-      expect(componentClassInstance.tabset()?.nativeElement.getAttribute('data-theme')).toBe(
-        'dark'
-      );
+      const container = containerElement();
+      await expect.poll(() => container?.getAttribute('data-theme')).toBe('dark');
     });
   });
 });

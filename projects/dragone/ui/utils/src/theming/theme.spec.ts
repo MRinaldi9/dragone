@@ -14,7 +14,7 @@ import { Theme } from './theme';
 class HostComponent {}
 
 describe(Theme, () => {
-  it('should inherit theme from the nearest parent context', async () => {
+  it('inherits the theme from the nearest parent context', async () => {
     const { getByTestId } = await render(HostComponent);
 
     await expect.element(getByTestId('child')).toHaveAttribute('data-theme', 'dark');

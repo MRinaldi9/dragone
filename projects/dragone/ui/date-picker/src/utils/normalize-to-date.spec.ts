@@ -6,8 +6,18 @@ import { TemporalAdapter } from '@dragone/ui/temporal-adapter';
 import { normalizeToDate } from './normalize-to-date';
 
 describe(normalizeToDate, () => {
+  function createNativeAdapter() {
+    TestBed.configureTestingModule({ providers: [NgpNativeDateAdapter] });
+    return TestBed.inject(NgpNativeDateAdapter);
+  }
+
+  function createTemporalAdapter() {
+    TestBed.configureTestingModule({ providers: [TemporalAdapter] });
+    return TestBed.inject(TemporalAdapter);
+  }
+
   it('converts a native Date to an equivalent native Date', () => {
-    const adapter = new NgpNativeDateAdapter();
+    const adapter = createNativeAdapter();
     const date = new Date(2026, 8, 6, 14, 30, 15, 250); // Sep 6, 2026 14:30:15.250
 
     const result = normalizeToDate(date, adapter);
@@ -22,10 +32,7 @@ describe(normalizeToDate, () => {
   });
 
   it('converts a Temporal.PlainDateTime to a native Date preserving the calendar fields', () => {
-    TestBed.configureTestingModule({
-      providers: [TemporalAdapter]
-    });
-    const adapter = TestBed.inject(TemporalAdapter);
+    const adapter = createTemporalAdapter();
     const date = new Temporal.PlainDateTime(2026, 9, 6, 14, 30, 15, 250);
 
     const result = normalizeToDate(date, adapter);
@@ -41,10 +48,7 @@ describe(normalizeToDate, () => {
   });
 
   it('produces a Date that Intl.DateTimeFormat can format for any T', () => {
-    TestBed.configureTestingModule({
-      providers: [TemporalAdapter]
-    });
-    const adapter = TestBed.inject(TemporalAdapter);
+    const adapter = createTemporalAdapter();
     const formatter = new Intl.DateTimeFormat('it-IT', {
       day: '2-digit',
       month: '2-digit',

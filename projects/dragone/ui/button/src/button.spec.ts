@@ -54,84 +54,76 @@ class TestHostCustomLabel {}
 })
 class TestHostIconOnly {}
 
-describe(Button, () => {
-  const size = signal<ButtonSize>('large');
-  const isIconOnly = signal<boolean>(false);
+async function mountButton() {
   const semantic = signal<ButtonSemantic>('primary');
-  const isDisabled = signal<boolean>(false);
+  const size = signal<ButtonSize>('large');
+  const isIconOnly = signal(false);
+  const isDisabled = signal(false);
   const status = signal<'neutral' | 'danger'>('neutral');
-  const clickSpy = vi.fn<() => void>();
+  const clickCta = vi.fn<() => void>();
 
-  afterEach(() => {
-    size.set('large');
-    isIconOnly.set(false);
-    semantic.set('primary');
-    isDisabled.set(false);
-    status.set('neutral');
-    clickSpy.mockClear();
+  const { locator } = await render(TestHostComponent, {
+    inputs: { semantic, size, isIconOnly, isDisabled, status },
+    outputs: { clickCta }
   });
 
-  it('should create with default properties', async () => {
-    const { locator } = await render(TestHostComponent, {
-      inputs: { size, isIconOnly, semantic, isDisabled }
-    });
+  return { locator, semantic, size, isIconOnly, isDisabled, status, clickCta };
+}
+
+describe(Button, () => {
+  it('creates with default properties', async () => {
+    const { locator } = await mountButton();
     const button = locator.getByRole('button');
 
-    await expect.element(button).toBeTruthy();
+    await expect.element(button).toBeVisible();
     await expect.element(button).toHaveAttribute('data-size', 'large');
     await expect.element(button).not.toHaveAttribute('data-icon-only');
     await expect.element(button).toHaveAttribute('data-semantic', 'primary');
   });
 
-  it('should change size', async () => {
-    const { locator } = await render(TestHostComponent, {
-      inputs: { size }
-    });
+  it('changes size', async () => {
+    const { locator, size } = await mountButton();
+
     size.set('medium');
 
     await expect.element(locator.getByRole('button')).toHaveAttribute('data-size', 'medium');
   });
 
-  it('should change isIconOnly', async () => {
-    const { locator } = await render(TestHostComponent, {
-      inputs: { isIconOnly }
-    });
+  it('changes isIconOnly', async () => {
+    const { locator, isIconOnly } = await mountButton();
+
     isIconOnly.set(true);
 
     await expect.element(locator.getByRole('button')).toHaveAttribute('data-icon-only');
   });
 
-  it('should change variant', async () => {
-    const { locator } = await render(TestHostComponent, {
-      inputs: { size, isIconOnly, semantic, isDisabled, status }
-    });
+  it('changes status', async () => {
+    const { locator, status } = await mountButton();
+
     status.set('danger');
 
     await expect.element(locator.getByRole('button')).toHaveAttribute('data-status', 'danger');
   });
 
-  it('should disable the button', async () => {
-    const { locator } = await render(TestHostComponent, {
-      inputs: { size, isIconOnly, semantic, isDisabled }
-    });
-    isDisabled.set(true);
-    const btnLocator = locator.getByRole('button');
+  it('disables the button', async () => {
+    const { locator, isDisabled } = await mountButton();
+    const button = locator.getByRole('button');
 
-    await expect.element(btnLocator).toBeDisabled();
-    await expect.element(btnLocator).toHaveAttribute('data-disabled');
+    isDisabled.set(true);
+
+    await expect.element(button).toBeDisabled();
+    await expect.element(button).toHaveAttribute('data-disabled');
   });
 
-  it('should emit native click event', async () => {
-    const { locator } = await render(TestHostComponent, {
-      inputs: { size, isIconOnly, semantic, isDisabled },
-      outputs: { clickCta: clickSpy }
-    });
+  it('emits clickCta on click', async () => {
+    const { locator, clickCta } = await mountButton();
+
     await locator.getByRole('button').click();
 
-    expect(clickSpy).toHaveBeenCalledOnce();
+    expect(clickCta).toHaveBeenCalledOnce();
   });
 
-  it('should apply the label class only to the text, not to slot icons', async () => {
+  it('applies the label class only to the text, not to slot icons', async () => {
     const { locator } = await render(TestHostWithIcons);
 
     // The text is wrapped in a span carrying the typography class
@@ -148,7 +140,7 @@ describe(Button, () => {
     await expect.element(trailingIcon).not.toHaveClass('drgn-label-md-700');
   });
 
-  it('should allow overriding the label typography class', async () => {
+  it('allows overriding the label typography class', async () => {
     const { locator } = await render(TestHostCustomLabel);
 
     const label = locator.getByTestId('button-label');
@@ -157,15 +149,13 @@ describe(Button, () => {
     await expect.element(label).toHaveClass('drgn-label-md-600');
   });
 
-  it('should not let the label wrapper add height in icon-only mode', async () => {
-    const { fixture, locator } = await render(TestHostIconOnly);
+  it('does not let the label wrapper add height in icon-only mode', async () => {
+    const { locator } = await render(TestHostIconOnly);
     const button = locator.getByRole('button');
 
     await expect.element(button).toHaveAttribute('data-icon-only');
 
-    await fixture.whenStable();
-
-    const wrapper = locator.getByTestId('button-label').element();
-    expect(getComputedStyle(wrapper).display).toBe('contents');
+    const wrapper = locator.getByTestId('button-label');
+    await expect.poll(() => getComputedStyle(wrapper.element()).display).toBe('contents');
   });
 });

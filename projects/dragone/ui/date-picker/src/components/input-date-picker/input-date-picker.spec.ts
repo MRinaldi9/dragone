@@ -1,7 +1,9 @@
-import { Component, signal } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import { render } from '@wismaz/vitest-browser-angular';
 import { ngpDatePicker, provideDatePickerState } from 'ng-primitives/date-picker';
-import { userEvent } from 'vitest/browser';
+import { page } from 'vitest/browser';
+
+import { setUpFastForward } from '@dragone/ui/tests/setup-timer-mode';
 
 import { provideDragoneDatePickerConfig } from '../../providers/date-picker-config';
 import {
@@ -13,7 +15,10 @@ import { InputDatePicker } from './input-date-picker';
 
 @Component({
   imports: [InputDatePicker],
-  template: `<input date-picker />`,
+  template: `
+    <input date-picker />
+    <span data-testid="selected-date" [attr.data-selected]="selectedDateKey()"></span>
+  `,
   providers: [
     provideDatePickerState(),
     provideDragoneDatePickerConfig(),
@@ -22,6 +27,14 @@ import { InputDatePicker } from './input-date-picker';
 })
 class InputDatePickerTestHost {
   readonly state = ngpDatePicker<Date>({});
+
+  protected readonly selectedDateKey = computed(() => {
+    const date = this.state.date();
+    if (!date) {
+      return 'none';
+    }
+    return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+  });
 
   constructor() {
     datePickerDragoneStateFactory({
@@ -34,31 +47,21 @@ class InputDatePickerTestHost {
 }
 
 describe(InputDatePicker, () => {
-  it('should create an instance', async () => {
-    const { container } = await render(InputDatePickerTestHost);
-    expect(container.querySelector('input[date-picker]')).toBeTruthy();
+  it('renders the date input', async () => {
+    await render(InputDatePickerTestHost);
+
+    await expect.element(page.getByRole('combobox')).toBeVisible();
   });
 
   it('selects the parsed date when the user types a valid date', async () => {
-    expect.hasAssertions();
-    const { container, componentClassInstance } = await render(InputDatePickerTestHost);
-    const host = componentClassInstance as unknown as InputDatePickerTestHost;
-    const input = container.querySelector<HTMLInputElement>('input[date-picker]');
-    expect(input).toBeTruthy();
-    if (!input) {
-      return;
-    }
+    setUpFastForward();
+    await render(InputDatePickerTestHost);
 
     // Type a valid date in the default it-IT format (dd/MM/yyyy).
-    await userEvent.fill(input, '15/03/2026');
+    await page.getByRole('combobox').fill('15/03/2026');
 
-    // Wait for the debounced parse + effect to run.
-    await vi.waitFor(() => {
-      const selected = host.state.date();
-      expect(selected).toBeInstanceOf(Date);
-      expect(selected?.getFullYear()).toBe(2026);
-      expect(selected?.getMonth()).toBe(2); // March (zero-based)
-      expect(selected?.getDate()).toBe(15);
-    });
+    await expect
+      .element(page.getByTestId('selected-date'))
+      .toHaveAttribute('data-selected', '2026-3-15');
   });
 });

@@ -3,24 +3,26 @@ import { render } from '@wismaz/vitest-browser-angular';
 
 import { LoaderOverlay } from './loader-overlay';
 
-describe(LoaderOverlay, () => {
+async function mountLoaderOverlay() {
   const label = signal('Caricamento in corso');
 
-  afterEach(() => {
-    label.set('Caricamento in corso');
-    document.body.style.overflow = '';
-  });
+  const { fixture, locator } = await render(LoaderOverlay, { inputs: { label } });
 
-  it('must render the spinner with the forwarded label', async () => {
-    const { locator } = await render(LoaderOverlay, { inputs: { label } });
+  return { fixture, locator, label };
+}
+
+describe(LoaderOverlay, () => {
+  it('renders the spinner with the forwarded label', async () => {
+    const { locator } = await mountLoaderOverlay();
 
     await expect
       .element(locator.getByRole('status', { name: 'Caricamento in corso' }))
       .toBeVisible();
   });
 
-  it('must fall back to the default name when the forwarded label is empty', async () => {
-    const { locator } = await render(LoaderOverlay, { inputs: { label } });
+  it('falls back to the default name when the forwarded label is empty', async () => {
+    const { locator, label } = await mountLoaderOverlay();
+
     label.set('');
 
     await expect
@@ -28,8 +30,8 @@ describe(LoaderOverlay, () => {
       .toBeVisible();
   });
 
-  it('must lock the page scroll while mounted and restore it on destroy', async () => {
-    const { fixture, locator } = await render(LoaderOverlay, { inputs: { label } });
+  it('locks the page scroll while mounted and restores it on destroy', async () => {
+    const { fixture, locator } = await mountLoaderOverlay();
 
     await expect.element(locator.getByRole('status')).toBeVisible();
     expect(document.body.style.overflow).toBe('hidden');

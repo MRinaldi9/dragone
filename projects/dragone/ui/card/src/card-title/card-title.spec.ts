@@ -23,37 +23,52 @@ class TestHostCardTitleLink {
 }
 
 describe(CardTitle, () => {
-  const asHeading = signal(false);
-  const headingLevel = signal<AriaLevel>(3);
+  async function mountCardTitle() {
+    const asHeading = signal(false);
+    const headingLevel = signal<AriaLevel>(3);
 
-  afterEach(() => {
-    asHeading.set(false);
-    headingLevel.set(3);
-  });
+    const { locator } = await render(TestHostCardTitle, { inputs: { asHeading, headingLevel } });
 
-  it('must render as plain text by default', async () => {
-    const { locator } = await render(TestHostCardTitle);
+    return { locator, asHeading };
+  }
+
+  async function mountCardTitleLink() {
+    const asHeading = signal(false);
+
+    const { locator } = await render(TestHostCardTitleLink, { inputs: { asHeading } });
+
+    return { locator, asHeading };
+  }
+
+  it('renders as plain text by default', async () => {
+    const { locator } = await mountCardTitle();
+
     await expect.element(locator).toHaveTextContent('Title');
     await expect.element(locator.getByRole('heading')).not.toBeInTheDocument();
   });
 
-  it('must expose the title as a heading when asHeading is true', async () => {
-    const { locator } = await render(TestHostCardTitle, { inputs: { asHeading } });
+  it('exposes the title as a heading when asHeading is true', async () => {
+    const { locator, asHeading } = await mountCardTitle();
+
     asHeading.set(true);
+
     await expect.element(locator.getByRole('heading', { name: 'Title' })).toBeVisible();
     await expect.element(locator.getByRole('heading')).toHaveAttribute('aria-level', '3');
   });
 
-  it('must render as a link when applied to an anchor', async () => {
-    const { locator } = await render(TestHostCardTitleLink);
+  it('renders as a link when applied to an anchor', async () => {
+    const { locator } = await mountCardTitleLink();
     const link = locator.getByRole('link', { name: 'Title' });
+
     await expect.element(link).toBeVisible();
     await expect.element(link).toHaveAttribute('href', '/target');
   });
 
-  it('must keep link semantics on anchors even when asHeading is true', async () => {
-    const { locator } = await render(TestHostCardTitleLink, { inputs: { asHeading } });
+  it('keeps link semantics on anchors even when asHeading is true', async () => {
+    const { locator, asHeading } = await mountCardTitleLink();
+
     asHeading.set(true);
+
     const link = locator.getByRole('link', { name: 'Title' });
     await expect.element(link).toBeVisible();
     await expect.element(link).not.toHaveAttribute('role');

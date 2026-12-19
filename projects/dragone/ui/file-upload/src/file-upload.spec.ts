@@ -5,307 +5,382 @@ import { userEvent } from 'vitest/browser';
 
 import { setUpFastForward } from '@dragone/ui/tests/setup-timer-mode';
 
-import { FileUpload } from './file-upload';
+import { FileUpload, type FileUploadValue } from './file-upload';
+
+type FileAnnouncer = (file: File) => string;
+
+class LiveAnnouncerFake {
+  readonly messages: string[] = [];
+
+  announce(message: string): Promise<void> {
+    this.messages.push(message);
+    return Promise.resolve();
+  }
+
+  clear(): void {
+    this.messages.length = 0;
+  }
+}
 
 const createFile = (name: string, content = 'content', type = 'text/plain'): File =>
   new File([content], name, { type, lastModified: 123 });
 
-const createFileList = (...files: File[]): FileList => {
+const dropFiles = (button: HTMLElement, ...files: File[]): void => {
   const dataTransfer = new DataTransfer();
 
   for (const file of files) {
     dataTransfer.items.add(file);
   }
 
-  return dataTransfer.files;
+  button.dispatchEvent(new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true }));
 };
 
-type FileAnnouncer = (file: File) => string;
+interface MountFileUploadOptions {
+  value?: Signal<FileUploadValue | null>;
+  multiple?: Signal<boolean>;
+  disabled?: Signal<boolean>;
+  name?: Signal<string>;
+  fileAddedAnnouncer?: FileAnnouncer | Signal<FileAnnouncer>;
+  fileRemovedAnnouncer?: FileAnnouncer | Signal<FileAnnouncer>;
+}
+
+const mountFileUpload = async (options: MountFileUploadOptions = {}) => {
+  const announcer = new LiveAnnouncerFake();
+  const touchSpy = vi.fn<() => void>();
+
+  const rendered = await render(FileUpload, {
+    inputs: {
+      multiple: options.multiple ?? signal(false),
+      disabled: options.disabled ?? signal(false),
+      ...options
+    },
+    outputs: { touch: touchSpy },
+    providers: [{ provide: LiveAnnouncer, useValue: announcer }]
+  });
+
+  return { ...rendered, announcer, touchSpy };
+};
+
+const uploadButtonOf = (locator: Awaited<ReturnType<typeof mountFileUpload>>['locator']) =>
+  // The upload trigger is the first button of the template, before the chip list.
+  locator.getByRole('button').first().element();
 
 describe(FileUpload, () => {
-  const liveAnnouncer = {
-    announce: vi.fn<(message: string) => Promise<void>>()
-  };
+  it('renders the upload button', async () => {
+    const { locator } = await mountFileUpload();
 
-  const multiple = signal(false);
-  const disabled = signal(false);
-
-  const renderFileUpload = (
-    inputs: {
-      fileAddedAnnouncer?: FileAnnouncer | Signal<FileAnnouncer>;
-      fileRemovedAnnouncer?: FileAnnouncer | Signal<FileAnnouncer>;
-    } = {}
-  ) =>
-    render(FileUpload, {
-      inputs: { multiple, disabled, ...inputs },
-      providers: [{ provide: LiveAnnouncer, useValue: liveAnnouncer }]
-    });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-    liveAnnouncer.announce.mockReset();
-    multiple.set(false);
-    disabled.set(false);
+    await expect.element(locator.getByRole('button')).toBeVisible();
   });
 
-  it('should create', async () => {
-    const { componentClassInstance: component } = await renderFileUpload();
-
-    expect(component).toBeTruthy();
-  });
-
-  it('should select the first file in single mode and announce it', async () => {
-    const { componentClassInstance: component } = await renderFileUpload();
+  it('selects the first file in single mode and announces it', async () => {
+    const { locator, announcer } = await mountFileUpload();
     const report = createFile('report.pdf');
     const ignored = createFile('ignored.pdf');
+    const button = uploadButtonOf(locator);
 
-    component['filesSelected'](createFileList(report, ignored));
+    dropFiles(button, report, ignored);
 
-    expect(component.value()).toBe(report);
-    expect(component['filesTemplate']()).toEqual([report]);
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('File added: report.pdf');
+    expect(announcer.messages).toEqual(['File added: report.pdf']);
+    await expect
+      .element(locator.getByRole('button', { name: 'Remove file report.pdf' }))
+      .toBeInTheDocument();
+    await expect
+      .element(locator.getByRole('button', { name: 'Remove file ignored.pdf' }))
+      .not.toBeInTheDocument();
   });
 
-  it('should clear the value when file selection is null', async () => {
-    const { componentClassInstance: component } = await renderFileUpload();
-    component.value.set(createFile('existing.pdf'));
+  it('clears the value when the selection is null', async () => {
+    const value = signal<FileUploadValue | null>(createFile('existing.pdf'));
+    const {
+      locator,
+      announcer,
+      componentClassInstance: component
+    } = await mountFileUpload({
+      value
+    });
+    const removeButton = locator.getByRole('button', { name: 'Remove file existing.pdf' });
 
+    await expect.element(removeButton).toBeInTheDocument();
+
+    // No DOM interaction emits `null`; this guards the FormValueControl clearing contract directly.
     component['filesSelected'](null);
 
-    expect(component.value()).toBeNull();
-    expect(liveAnnouncer.announce).not.toHaveBeenCalled();
+    await expect.element(removeButton).not.toBeInTheDocument();
+    expect(announcer.messages).toEqual([]);
   });
 
-  it('should announce each selected file in multiple mode, spaced by a delay', async () => {
+  it('announces each selected file in multiple mode, spaced by a delay', async () => {
     setUpFastForward();
-    const { fixture, componentClassInstance: component } = await renderFileUpload();
+    const { locator, announcer } = await mountFileUpload({ multiple: signal(true) });
     const first = createFile('first.pdf');
     const second = createFile('second.pdf');
+    const button = uploadButtonOf(locator);
 
-    multiple.set(true);
-    await fixture.whenStable();
-    component['filesSelected'](createFileList(first, second));
+    dropFiles(button, first, second);
 
-    expect(component.value()).toEqual([first, second]);
-    expect(component['filesTemplate']()).toEqual([first, second]);
-    expect(liveAnnouncer.announce).toHaveBeenCalledOnce();
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('File added: first.pdf');
+    expect(announcer.messages).toEqual(['File added: first.pdf']);
 
     // Fast-forward through the delay between announcements.
     await vi.runAllTimersAsync();
 
-    expect(liveAnnouncer.announce).toHaveBeenCalledTimes(2);
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('File added: second.pdf');
+    expect(announcer.messages).toEqual(['File added: first.pdf', 'File added: second.pdf']);
+    await expect
+      .element(locator.getByRole('button', { name: 'Remove file first.pdf' }))
+      .toBeInTheDocument();
+    await expect
+      .element(locator.getByRole('button', { name: 'Remove file second.pdf' }))
+      .toBeInTheDocument();
   });
 
-  it('should cancel the previous announcement sequence when files are selected again', async () => {
+  it('cancels the previous announcement sequence when files are selected again', async () => {
     setUpFastForward();
-    const { fixture, componentClassInstance: component } = await renderFileUpload();
+    const { locator, announcer } = await mountFileUpload({ multiple: signal(true) });
     const first = createFile('first.pdf');
     const second = createFile('second.pdf');
     const third = createFile('third.pdf');
+    const button = uploadButtonOf(locator);
 
-    multiple.set(true);
-    await fixture.whenStable();
-    component['filesSelected'](createFileList(first, second));
-    component['filesSelected'](createFileList(third));
+    dropFiles(button, first, second);
+    dropFiles(button, third);
 
-    expect(liveAnnouncer.announce).toHaveBeenCalledTimes(2);
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('File added: first.pdf');
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('File added: third.pdf');
+    expect(announcer.messages).toEqual(['File added: first.pdf', 'File added: third.pdf']);
 
     await vi.runAllTimersAsync();
 
-    expect(liveAnnouncer.announce).toHaveBeenCalledTimes(2);
-    expect(liveAnnouncer.announce).not.toHaveBeenCalledWith('File added: second.pdf');
+    expect(announcer.messages).toEqual(['File added: first.pdf', 'File added: third.pdf']);
+    await expect
+      .element(locator.getByRole('button', { name: 'Remove file third.pdf' }))
+      .toBeInTheDocument();
+    await expect
+      .element(locator.getByRole('button', { name: 'Remove file first.pdf' }))
+      .not.toBeInTheDocument();
   });
 
-  it('should announce the file name in multiple mode when one file is selected', async () => {
-    const { fixture, componentClassInstance: component } = await renderFileUpload();
-    multiple.set(true);
-    await fixture.whenStable();
+  it('announces the file name in multiple mode when one file is selected', async () => {
+    const { locator, announcer } = await mountFileUpload({ multiple: signal(true) });
     const invoice = createFile('invoice.pdf');
+    const button = uploadButtonOf(locator);
 
-    component['filesSelected'](createFileList(invoice));
+    dropFiles(button, invoice);
 
-    expect(component.value()).toEqual([invoice]);
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('File added: invoice.pdf');
+    expect(announcer.messages).toEqual(['File added: invoice.pdf']);
+    await expect
+      .element(locator.getByRole('button', { name: 'Remove file invoice.pdf' }))
+      .toBeInTheDocument();
   });
 
-  it('should use a custom file added announcer for single selection', async () => {
+  it('uses a custom file added announcer for single selection', async () => {
     const fileAddedAnnouncer = vi.fn<FileAnnouncer>(file => `Aggiunto: ${file.name}`);
-    const { componentClassInstance: component } = await renderFileUpload({ fileAddedAnnouncer });
+    const { locator, announcer } = await mountFileUpload({ fileAddedAnnouncer });
     const report = createFile('report.pdf');
+    const button = uploadButtonOf(locator);
 
-    component['filesSelected'](createFileList(report));
+    dropFiles(button, report);
 
     expect(fileAddedAnnouncer).toHaveBeenCalledWith(report);
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('Aggiunto: report.pdf');
+    expect(announcer.messages).toEqual(['Aggiunto: report.pdf']);
+    await expect
+      .element(locator.getByRole('button', { name: 'Remove file report.pdf' }))
+      .toBeInTheDocument();
   });
 
-  it('should use a custom file added announcer for each file in multiple mode', async () => {
+  it('uses a custom file added announcer for each file in multiple mode', async () => {
     setUpFastForward();
     const fileAddedAnnouncer = vi.fn<FileAnnouncer>(file => `Aggiunto: ${file.name}`);
-    const { fixture, componentClassInstance: component } = await renderFileUpload({
+    const { locator, announcer } = await mountFileUpload({
+      multiple: signal(true),
       fileAddedAnnouncer
     });
     const first = createFile('first.pdf');
     const second = createFile('second.pdf');
+    const button = uploadButtonOf(locator);
 
-    multiple.set(true);
-    await fixture.whenStable();
-    component['filesSelected'](createFileList(first, second));
+    dropFiles(button, first, second);
 
     expect(fileAddedAnnouncer).toHaveBeenNthCalledWith(1, first);
     expect(fileAddedAnnouncer).toHaveBeenNthCalledWith(2, second);
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('Aggiunto: first.pdf');
+    expect(announcer.messages).toEqual(['Aggiunto: first.pdf']);
 
     await vi.runAllTimersAsync();
 
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('Aggiunto: second.pdf');
+    expect(announcer.messages).toEqual(['Aggiunto: first.pdf', 'Aggiunto: second.pdf']);
   });
 
-  it('should use a custom file removed announcer when removing a single file', async () => {
+  it('uses a custom file removed announcer when removing a single file', async () => {
     const fileRemovedAnnouncer = vi.fn<FileAnnouncer>(file => `Rimosso: ${file.name}`);
-    const { componentClassInstance: component } = await renderFileUpload({ fileRemovedAnnouncer });
-    const file = createFile('resume.pdf');
-    component.value.set(file);
+    const resume = createFile('resume.pdf');
+    const { locator, announcer } = await mountFileUpload({
+      value: signal<FileUploadValue | null>(resume),
+      fileRemovedAnnouncer
+    });
 
-    component['removeFile'](file);
+    await locator.getByRole('button', { name: 'Remove file resume.pdf' }).click();
 
-    expect(fileRemovedAnnouncer).toHaveBeenCalledWith(file);
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('Rimosso: resume.pdf');
+    expect(fileRemovedAnnouncer).toHaveBeenCalledWith(resume);
+    expect(announcer.messages).toEqual(['Rimosso: resume.pdf']);
+    await expect
+      .element(locator.getByRole('button', { name: 'Remove file resume.pdf' }))
+      .not.toBeInTheDocument();
   });
 
-  it('should use a custom file removed announcer when removing from multiple files', async () => {
+  it('uses a custom file removed announcer when removing from multiple files', async () => {
     const fileRemovedAnnouncer = vi.fn<FileAnnouncer>(file => `Rimosso: ${file.name}`);
-    const { componentClassInstance: component } = await renderFileUpload({ fileRemovedAnnouncer });
     const first = createFile('first.pdf');
     const second = createFile('second.pdf');
-    component.value.set([first, second]);
+    const { locator, announcer } = await mountFileUpload({
+      value: signal<FileUploadValue | null>([first, second]),
+      fileRemovedAnnouncer
+    });
 
-    component['removeFile'](first);
+    await locator.getByRole('button', { name: 'Remove file first.pdf' }).click();
 
     expect(fileRemovedAnnouncer).toHaveBeenCalledWith(first);
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('Rimosso: first.pdf');
+    expect(announcer.messages).toEqual(['Rimosso: first.pdf']);
+    await expect
+      .element(locator.getByRole('button', { name: 'Remove file first.pdf' }))
+      .not.toBeInTheDocument();
+    await expect
+      .element(locator.getByRole('button', { name: 'Remove file second.pdf' }))
+      .toBeInTheDocument();
   });
 
-  it('should react to a changed file added announcer', async () => {
+  it('reacts to a changed file added announcer', async () => {
     const fileAddedAnnouncer = signal<FileAnnouncer>(file => `Primo: ${file.name}`);
-    const { fixture, componentClassInstance: component } = await renderFileUpload({
-      fileAddedAnnouncer
-    });
+    const name = signal('allegati');
+    const { locator, announcer } = await mountFileUpload({ fileAddedAnnouncer, name });
     const report = createFile('report.pdf');
 
     fileAddedAnnouncer.set(file => `Secondo: ${file.name}`);
-    await fixture.whenStable();
+    name.set('report');
 
-    component['filesSelected'](createFileList(report));
+    // The name attribute proves the input change reached the component before selecting.
+    await expect.element(locator).toHaveAttribute('name', 'report');
 
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('Secondo: report.pdf');
+    const button = uploadButtonOf(locator);
+
+    dropFiles(button, report);
+
+    expect(announcer.messages).toEqual(['Secondo: report.pdf']);
   });
 
-  it('should ignore selection changes when disabled', async () => {
-    const { fixture, componentClassInstance: component } = await renderFileUpload();
+  it('ignores selection changes when disabled', async () => {
     const existing = createFile('existing.pdf');
     const next = createFile('next.pdf');
-    component.value.set(existing);
-    disabled.set(true);
-    await fixture.whenStable();
+    const { locator, announcer } = await mountFileUpload({
+      value: signal<FileUploadValue | null>(existing),
+      disabled: signal(true)
+    });
+    const button = uploadButtonOf(locator);
 
-    component['filesSelected'](createFileList(next));
+    await expect
+      .element(locator.getByRole('button', { name: 'Remove file existing.pdf' }))
+      .toBeInTheDocument();
 
-    expect(component.value()).toBe(existing);
-    expect(liveAnnouncer.announce).not.toHaveBeenCalled();
+    dropFiles(button, next);
+
+    await expect
+      .element(locator.getByRole('button', { name: 'Remove file existing.pdf' }))
+      .toBeInTheDocument();
+    await expect
+      .element(locator.getByRole('button', { name: 'Remove file next.pdf' }))
+      .not.toBeInTheDocument();
+    expect(announcer.messages).toEqual([]);
   });
 
-  it('should remove a single selected file and announce it', async () => {
-    const { componentClassInstance: component } = await renderFileUpload();
-    const file = createFile('resume.pdf');
-    component.value.set(file);
+  it('removes a single selected file and announces it', async () => {
+    const resume = createFile('resume.pdf');
+    const { locator, announcer } = await mountFileUpload({
+      value: signal<FileUploadValue | null>(resume)
+    });
 
-    component['removeFile'](file);
+    await locator.getByRole('button', { name: 'Remove file resume.pdf' }).click();
 
-    expect(component.value()).toBeNull();
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('File removed: resume.pdf');
+    await expect
+      .element(locator.getByRole('button', { name: 'Remove file resume.pdf' }))
+      .not.toBeInTheDocument();
+    expect(announcer.messages).toEqual(['File removed: resume.pdf']);
   });
 
-  it('should remove one file from multiple mode and keep the others', async () => {
-    const { componentClassInstance: component } = await renderFileUpload();
+  it('removes one file from multiple mode and keeps the others', async () => {
     const first = createFile('first.pdf');
     const second = createFile('second.pdf');
-    component.value.set([first, second]);
+    const { locator, announcer } = await mountFileUpload({
+      value: signal<FileUploadValue | null>([first, second])
+    });
 
-    component['removeFile'](first);
+    await locator.getByRole('button', { name: 'Remove file first.pdf' }).click();
 
-    expect(component.value()).toEqual([second]);
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('File removed: first.pdf');
+    await expect
+      .element(locator.getByRole('button', { name: 'Remove file first.pdf' }))
+      .not.toBeInTheDocument();
+    await expect
+      .element(locator.getByRole('button', { name: 'Remove file second.pdf' }))
+      .toBeInTheDocument();
+    expect(announcer.messages).toEqual(['File removed: first.pdf']);
   });
 
-  it('should clear multiple mode when removing the last file', async () => {
-    const { componentClassInstance: component } = await renderFileUpload();
+  it('clears multiple mode when removing the last file', async () => {
     const onlyFile = createFile('only.pdf');
-    component.value.set([onlyFile]);
+    const { locator, announcer } = await mountFileUpload({
+      value: signal<FileUploadValue | null>([onlyFile])
+    });
 
-    component['removeFile'](onlyFile);
+    await locator.getByRole('button', { name: 'Remove file only.pdf' }).click();
 
-    expect(component.value()).toBeNull();
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('File removed: only.pdf');
+    await expect
+      .element(locator.getByRole('button', { name: 'Remove file only.pdf' }))
+      .not.toBeInTheDocument();
+    expect(announcer.messages).toEqual(['File removed: only.pdf']);
   });
 
-  it('should ignore removal when disabled', async () => {
-    const { fixture, componentClassInstance: component } = await renderFileUpload();
-    const file = createFile('locked.pdf');
-    component.value.set(file);
-    disabled.set(true);
-    await fixture.whenStable();
+  it('ignores removal when disabled', async () => {
+    const locked = createFile('locked.pdf');
+    const { locator, announcer } = await mountFileUpload({
+      value: signal<FileUploadValue | null>(locked),
+      disabled: signal(true)
+    });
+    const removeButton = locator.getByRole('button', { name: 'Remove file locked.pdf' });
 
-    component['removeFile'](file);
+    await expect.element(removeButton).toBeDisabled();
 
-    expect(component.value()).toBe(file);
-    expect(liveAnnouncer.announce).not.toHaveBeenCalled();
+    removeButton.element().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+    await expect.element(removeButton).toBeInTheDocument();
+    expect(announcer.messages).toEqual([]);
   });
 
-  it('should focus the upload button via the form control contract', async () => {
-    const { baseElement, componentClassInstance: component } = await renderFileUpload();
-    const button = baseElement.querySelector('button') as HTMLButtonElement;
-    const focusSpy = vi.spyOn(button, 'focus');
+  it('focuses the upload button via the form control contract', async () => {
+    const { locator, componentClassInstance: component } = await mountFileUpload();
 
     component.focus({ preventScroll: true });
 
-    expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
+    await expect.element(locator.getByRole('button')).toHaveFocus();
   });
 
-  it('should emit touch when the upload button blurs', async () => {
-    const {
-      baseElement,
-      fixture,
-      locator,
-      componentClassInstance: component
-    } = await renderFileUpload();
-    const touchSpy = vi.fn<() => void>();
-    component.touch.subscribe(touchSpy);
+  it('emits touch when the upload button blurs', async () => {
+    const { locator, touchSpy } = await mountFileUpload();
+    const uploadButton = locator.getByRole('button');
 
-    await userEvent.click(locator.getByRole('button'));
-    await fixture.whenStable();
+    await userEvent.tab();
+    await expect.element(uploadButton).toHaveFocus();
 
-    baseElement.querySelector('button')?.dispatchEvent(new FocusEvent('blur'));
-    await fixture.whenStable();
+    await userEvent.tab();
 
     expect(touchSpy).toHaveBeenCalledOnce();
   });
 
-  it('should remove a rendered chip when its remove button is clicked', async () => {
-    const { fixture, locator, componentClassInstance: component } = await renderFileUpload();
-    multiple.set(true);
+  it('removes a rendered chip when its remove button is clicked', async () => {
     const report = createFile('report.pdf');
-    component.value.set([report]);
-    await fixture.whenStable();
+    const { locator, announcer } = await mountFileUpload({
+      multiple: signal(true),
+      value: signal<FileUploadValue | null>([report])
+    });
 
-    await userEvent.click(locator.getByRole('button', { name: 'Remove file report.pdf' }));
-    await fixture.whenStable();
+    await locator.getByRole('button', { name: 'Remove file report.pdf' }).click();
 
-    expect(component.value()).toBeNull();
-    expect(liveAnnouncer.announce).toHaveBeenCalledWith('File removed: report.pdf');
+    await expect
+      .element(locator.getByRole('button', { name: 'Remove file report.pdf' }))
+      .not.toBeInTheDocument();
+    expect(announcer.messages).toEqual(['File removed: report.pdf']);
   });
 });

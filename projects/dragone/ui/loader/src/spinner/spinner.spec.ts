@@ -12,32 +12,34 @@ class TestHostComponent {
   readonly size = input<SpinnerSize>('medium');
 }
 
-describe(Spinner, () => {
+async function mountSpinner() {
   const label = signal('Caricamento in corso');
   const size = signal<SpinnerSize>('medium');
 
-  afterEach(() => {
-    label.set('Caricamento in corso');
-    size.set('medium');
-  });
+  const { locator } = await render(TestHostComponent, { inputs: { label, size } });
 
-  it('must expose a status role with the accessible name', async () => {
-    const { locator } = await render(TestHostComponent, { inputs: { label } });
+  return { locator, label, size };
+}
+
+describe(Spinner, () => {
+  it('exposes a status role with the accessible name', async () => {
+    const { locator } = await mountSpinner();
 
     await expect
       .element(locator.getByRole('status', { name: 'Caricamento in corso' }))
       .toBeVisible();
   });
 
-  it('must update the accessible name when the label changes', async () => {
-    const { locator } = await render(TestHostComponent, { inputs: { label } });
+  it('updates the accessible name when the label changes', async () => {
+    const { locator, label } = await mountSpinner();
+
     label.set('Salvataggio bozza');
 
     await expect.element(locator.getByRole('status', { name: 'Salvataggio bozza' })).toBeVisible();
   });
 
-  it('must fall back to the default name when the label is empty or blank', async () => {
-    const { locator } = await render(TestHostComponent, { inputs: { label } });
+  it('falls back to the default name when the label is empty or blank', async () => {
+    const { locator, label } = await mountSpinner();
 
     label.set('');
     await expect
@@ -50,30 +52,28 @@ describe(Spinner, () => {
       .toBeVisible();
   });
 
-  it('must expose the default medium size', async () => {
-    const { locator } = await render(TestHostComponent, { inputs: { label, size } });
+  it('exposes the default medium size', async () => {
+    const { locator } = await mountSpinner();
 
     await expect.element(locator.getByRole('status')).toHaveAttribute('data-size', 'medium');
   });
 
-  it('must scale with the size input', async () => {
-    const { fixture, locator } = await render(TestHostComponent, { inputs: { label, size } });
+  it('scales with the size input', async () => {
+    const { locator, size } = await mountSpinner();
+    const spinner = locator.getByRole('status');
+
     size.set('small');
 
-    const spinner = locator.getByRole('status');
     await expect.element(spinner).toHaveAttribute('data-size', 'small');
-    await fixture.whenStable();
-
-    const host = fixture.nativeElement.querySelector('drgn-spinner') as HTMLElement | null;
-    expect(host).not.toBeNull();
-    expect(getComputedStyle(host as HTMLElement).width).toBe('32px');
+    await expect.poll(() => getComputedStyle(spinner.element()).width).toBe('32px');
   });
 
-  it('must hide the decorative artwork from assistive technologies', async () => {
-    const { locator } = await render(TestHostComponent, { inputs: { label } });
-    const rotor = locator.getByTestId('spinner-rotor');
+  it('hides the decorative artwork from assistive technologies', async () => {
+    const { locator } = await mountSpinner();
 
-    await expect.element(rotor).toHaveAttribute('aria-hidden', 'true');
+    await expect
+      .element(locator.getByTestId('spinner-rotor'))
+      .toHaveAttribute('aria-hidden', 'true');
     await expect.element(locator.getByTestId('spinner-ring')).toBeInTheDocument();
     await expect.element(locator.getByTestId('spinner-head')).toBeInTheDocument();
   });

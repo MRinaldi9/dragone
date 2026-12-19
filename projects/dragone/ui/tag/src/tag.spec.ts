@@ -6,44 +6,35 @@ import type { StatusType } from '@dragone/ui/utils';
 import { Tag } from './tag';
 
 describe(Tag, () => {
-  const status = signal<StatusType>('neutral');
-  const ariaLabel = signal<string | undefined>(undefined);
-
-  afterEach(() => {
-    status.set('neutral');
-    ariaLabel.set(undefined);
-  });
-
-  it('should have role status', async () => {
+  it('has role status', async () => {
     const { locator } = await render(Tag);
     await expect.element(locator).toHaveAttribute('role', 'status');
   });
 
-  it('should have default aria-label as null', async () => {
+  it('has no aria-label by default', async () => {
     const { locator } = await render(Tag);
     await expect.element(locator).not.toHaveAttribute('aria-label');
   });
 
-  it('should have neutral status by default', async () => {
+  it('omits data-status for the default neutral status', async () => {
     const { locator } = await render(Tag);
-
-    await expect.element(locator).not.toHaveAttribute('data-status', 'neutral');
+    await expect.element(locator).not.toHaveAttribute('data-status');
   });
 
-  it('should update status attribute when statusTag input changes', async () => {
-    const { locator } = await render(Tag, {
-      inputs: { status }
-    });
+  it('updates data-status when the status input changes', async () => {
+    const status = signal<StatusType>('neutral');
+    const { locator } = await render(Tag, { inputs: { status } });
+
     await expect.element(locator).not.toHaveAttribute('data-status');
     status.set('success');
 
     await expect.element(locator).toHaveAttribute('data-status', 'success');
   });
 
-  it('should update aria-label attribute when ariaLabel input changes', async () => {
-    const { locator } = await render(Tag, {
-      inputs: { ariaLabel }
-    });
+  it('updates aria-label when the ariaLabel input changes', async () => {
+    const ariaLabel = signal<string | undefined>(undefined);
+    const { locator } = await render(Tag, { inputs: { ariaLabel } });
+
     await expect.element(locator).not.toHaveAttribute('aria-label');
     ariaLabel.set('New Aria Label');
 

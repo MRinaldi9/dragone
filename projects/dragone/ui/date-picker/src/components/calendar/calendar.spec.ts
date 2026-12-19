@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { render } from '@wismaz/vitest-browser-angular';
 import { ngpDatePicker, provideDatePickerState } from 'ng-primitives/date-picker';
+import { page } from 'vitest/browser';
 
 import { provideDragoneDatePickerConfig } from '../../providers/date-picker-config';
 import {
@@ -33,8 +34,10 @@ class CalendarTestHost {
 }
 
 describe(Calendar, () => {
-  it('should create', async () => {
-    const { container } = await render(CalendarTestHost);
-    expect(container.querySelector('drgn-calendar')).toBeTruthy();
+  it('renders the day grid with its weekday headers', async () => {
+    await render(CalendarTestHost);
+
+    await expect.element(page.getByRole('columnheader')).toHaveLength(7);
+    await expect.element(page.getByRole('button', { name: /^\d+$/ }).first()).toBeVisible();
   });
 });

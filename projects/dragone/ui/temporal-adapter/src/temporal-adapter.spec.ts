@@ -2,12 +2,13 @@ import { TestBed } from '@angular/core/testing';
 
 import { TemporalAdapter } from './temporal-adapter';
 
+function createTemporalAdapter(): TemporalAdapter {
+  return TestBed.inject(TemporalAdapter);
+}
+
 describe(TemporalAdapter, () => {
-  it('should get the day of the week (1-7)', () => {
-    TestBed.configureTestingModule({
-      providers: [TemporalAdapter]
-    });
-    const adapter = TestBed.inject(TemporalAdapter);
+  it('gets the day of the week (1-7)', () => {
+    const adapter = createTemporalAdapter();
     const lastOfAugust2025 = adapter.create({ year: 2025, month: 8, day: 31 }); // Aug 31st, 2025 is a Sunday
     expect(adapter.getDay(lastOfAugust2025)).toBe(7);
     expect(adapter.getDay(adapter.add(lastOfAugust2025, { days: 1 }))).toBe(1);
@@ -19,11 +20,8 @@ describe(TemporalAdapter, () => {
     expect(adapter.getDay(adapter.add(lastOfAugust2025, { days: 7 }))).toBe(7);
   });
 
-  it('should get the month as zero-based (0-11) per the NgpDateAdapter contract', () => {
-    TestBed.configureTestingModule({
-      providers: [TemporalAdapter]
-    });
-    const adapter = TestBed.inject(TemporalAdapter);
+  it('gets the month as zero-based (0-11) per the NgpDateAdapter contract', () => {
+    const adapter = createTemporalAdapter();
     const january = adapter.create({ year: 2026, month: 1, day: 15 });
     const december = adapter.create({ year: 2026, month: 12, day: 15 });
 
@@ -31,11 +29,8 @@ describe(TemporalAdapter, () => {
     expect(adapter.getMonth(december)).toBe(11);
   });
 
-  it('should round-trip set(date, { month: getMonth(other) })', () => {
-    TestBed.configureTestingModule({
-      providers: [TemporalAdapter]
-    });
-    const adapter = TestBed.inject(TemporalAdapter);
+  it('round-trips set(date, { month: getMonth(other) })', () => {
+    const adapter = createTemporalAdapter();
     const source = adapter.create({ year: 2026, month: 9, day: 6 });
     const target = adapter.create({ year: 2025, month: 1, day: 20 });
 

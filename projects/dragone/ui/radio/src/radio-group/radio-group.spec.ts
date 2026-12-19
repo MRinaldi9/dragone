@@ -20,53 +20,58 @@ class RadioGroupTest {
   readonly = input(false);
 }
 
-describe(RadioGroup, () => {
+async function mountRadioGroup() {
   const disabled = signal(false);
   const readonly = signal(false);
 
-  afterEach(() => {
-    disabled.set(false);
-    readonly.set(false);
-  });
+  const { locator } = await render(RadioGroupTest, { inputs: { disabled, readonly } });
 
-  it('should focus and select the first radio item on keyboard navigation', async () => {
-    const { locator } = await render(RadioGroupTest);
-    const radioItem = locator.getByRole('radio').first();
+  return { locator, disabled, readonly };
+}
+
+describe(RadioGroup, () => {
+  it('focuses and selects the first radio item on keyboard navigation', async () => {
+    const { locator } = await mountRadioGroup();
+    const firstItem = locator.getByRole('radio', { name: 'Opzione 1' });
 
     await userEvent.tab();
-    await expect.element(radioItem).toHaveAttribute('aria-checked', 'true');
-    await expect.element(radioItem).toHaveFocus();
+
+    await expect.element(firstItem).toHaveAttribute('aria-checked', 'true');
+    await expect.element(firstItem).toHaveFocus();
   });
 
-  it('should focus and select the radio item based on the keyboard navigation', async () => {
-    const { locator } = await render(RadioGroupTest);
-    const radioItem = locator.getByRole('radio').nth(1);
+  it('focuses and selects the next radio item with ArrowDown', async () => {
+    const { locator } = await mountRadioGroup();
+    const secondItem = locator.getByRole('radio', { name: 'Opzione 2' });
 
-    assert(radioItem, 'Expected at least two radio items');
     await userEvent.tab();
-
     await userEvent.keyboard('[ArrowDown]');
-    await expect.element(radioItem).toHaveAttribute('aria-checked', 'true');
-    await expect.element(radioItem).toHaveFocus();
+
+    await expect.element(secondItem).toHaveAttribute('aria-checked', 'true');
+    await expect.element(secondItem).toHaveFocus();
   });
 
-  it('should not change selection when disabled', async () => {
-    const { locator } = await render(RadioGroupTest, { inputs: { disabled } });
+  it('does not change selection when disabled', async () => {
+    const { locator, disabled } = await mountRadioGroup();
+    const firstItem = locator.getByRole('radio', { name: 'Opzione 1' });
+
     disabled.set(true);
-    const radioItem = locator.getByRole('radio').first();
-    await expect.element(radioItem).toHaveAttribute('aria-disabled', 'true');
+    await expect.element(firstItem).toHaveAttribute('aria-disabled', 'true');
 
     await userEvent.tab();
-    await expect.element(radioItem).toHaveAttribute('aria-checked', 'false');
+
+    await expect.element(firstItem).toHaveAttribute('aria-checked', 'false');
   });
 
-  it('should not change selection when readonly', async () => {
-    const { locator } = await render(RadioGroupTest, { inputs: { readonly } });
-    readonly.set(true);
+  it('does not change selection when readonly', async () => {
+    const { locator, readonly } = await mountRadioGroup();
+    const firstItem = locator.getByRole('radio', { name: 'Opzione 1' });
 
-    const radioItem = locator.getByRole('radio').first();
-    await expect.element(radioItem).toHaveAttribute('readonly');
+    readonly.set(true);
+    await expect.element(firstItem).toHaveAttribute('readonly');
+
     await userEvent.tab();
-    await expect.element(radioItem).toHaveAttribute('aria-checked', 'false');
+
+    await expect.element(firstItem).toHaveAttribute('aria-checked', 'false');
   });
 });

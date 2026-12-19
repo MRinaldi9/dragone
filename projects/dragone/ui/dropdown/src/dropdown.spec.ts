@@ -1,4 +1,4 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, input, model, signal } from '@angular/core';
 import { render } from '@wismaz/vitest-browser-angular';
 import { page, userEvent } from 'vitest/browser';
 
@@ -38,10 +38,10 @@ import { DropdownTrigger } from './dropdown-trigger/dropdown-trigger';
 })
 class TestHostComponent {
   readonly value = signal<string | undefined>(undefined);
-  readonly withSearch = signal(false);
-  readonly manyOptions = signal(false);
-  readonly multiple = signal(false);
-  readonly query = signal('');
+  readonly withSearch = input(false);
+  readonly manyOptions = input(false);
+  readonly multiple = input(false);
+  readonly query = model('');
 
   readonly #options = [
     { value: 'a', label: 'Opzione A', disabled: false },
@@ -67,14 +67,14 @@ class TestHostComponent {
 }
 
 describe(Dropdown, () => {
-  it('should render the panel with the listbox role once opened', async () => {
+  it('renders the panel with the listbox role once opened', async () => {
     const { locator } = await render(TestHostComponent);
     await locator.getByTestId('trigger').click();
 
     await expect.element(page.getByRole('listbox')).toBeInTheDocument();
   });
 
-  it('should float the panel and keep the listbox semantics on the option list', async () => {
+  it('floats the panel and keeps the listbox semantics on the option list', async () => {
     const { locator } = await render(TestHostComponent);
     const trigger = locator.getByTestId('trigger');
     await trigger.click();
@@ -85,45 +85,44 @@ describe(Dropdown, () => {
     await expect.element(listbox).toHaveAttribute('aria-label', 'Trigger');
 
     // The panel is a named non-modal dialog wrapping the search row and the listbox.
-    const panel = listbox.element().closest('drgn-dropdown') as HTMLElement;
+    const panel = page.getByRole('dialog', { name: 'Trigger' });
 
-    expect(panel.getAttribute('role')).toBe('dialog');
-    expect(panel.getAttribute('aria-label')).toBe('Trigger');
-    expect(panel.hasAttribute('aria-modal')).toBeFalsy();
-    expect(panel.hasAttribute('aria-multiselectable')).toBeFalsy();
-    expect(getComputedStyle(panel).position).toBe('absolute');
-    await expect.element(page.getByRole('dialog', { name: 'Trigger' })).toBeInTheDocument();
+    await expect.element(panel).toHaveAttribute('aria-label', 'Trigger');
+    await expect.element(panel).not.toHaveAttribute('aria-modal');
+    await expect.element(panel).not.toHaveAttribute('aria-multiselectable');
+    expect(getComputedStyle(panel.element()).position).toBe('absolute');
 
     // The combobox points at the listbox id, not at the panel.
-    expect(trigger.element().getAttribute('aria-controls')).toBe(listbox.element().id);
+    await expect.poll(() => listbox.element().id).not.toBe('');
+    await expect.element(trigger).toHaveAttribute('aria-controls', listbox.element().id);
   });
 
-  it('should keep aria-multiselectable on the listbox when multiple changes while open', async () => {
-    const { locator, componentClassInstance: component } = await render(TestHostComponent);
+  it('keeps aria-multiselectable on the listbox when multiple changes while open', async () => {
+    const multiple = signal(false);
+    const { locator } = await render(TestHostComponent, { inputs: { multiple } });
     await locator.getByTestId('trigger').click();
     const listbox = page.getByRole('listbox');
 
     await expect.element(listbox).toHaveAttribute('aria-multiselectable', 'false');
 
-    component.multiple.set(true);
+    multiple.set(true);
 
     await expect.element(listbox).toHaveAttribute('aria-multiselectable', 'true');
-
-    const panel = listbox.element().closest('drgn-dropdown') as HTMLElement;
-
-    expect(panel.hasAttribute('aria-multiselectable')).toBeFalsy();
+    await expect
+      .element(page.getByRole('dialog', { name: 'Trigger' }))
+      .not.toHaveAttribute('aria-multiselectable');
   });
 
-  it('should show the empty message when there is no option', async () => {
-    const { locator, componentClassInstance: component } = await render(TestHostComponent);
-    component.query.set('zzz');
+  it('shows the empty message when there is no option', async () => {
+    const query = signal('zzz');
+    const { locator } = await render(TestHostComponent, { inputs: { query } });
     await locator.getByTestId('trigger').click();
 
     await expect.element(page.getByRole('status')).toHaveTextContent('Nessun risultato');
     await expect.element(page.getByRole('listbox')).not.toBeInTheDocument();
   });
 
-  it('should render each projected option with the option role', async () => {
+  it('renders each projected option with the option role', async () => {
     const { locator } = await render(TestHostComponent);
     await locator.getByTestId('trigger').click();
 
@@ -132,22 +131,19 @@ describe(Dropdown, () => {
     await expect.element(page.getByRole('option', { name: 'Opzione C' })).toBeInTheDocument();
   });
 
-  it('should cap the option list height and scroll the overflow', async () => {
-    const { locator, componentClassInstance: component } = await render(TestHostComponent);
-    component.manyOptions.set(true);
+  it('caps the option list height and scroll the overflow', async () => {
+    const { locator } = await render(TestHostComponent, { inputs: { manyOptions: true } });
     await locator.getByTestId('trigger').click();
 
     const listbox = page.getByRole('listbox');
+    await expect.element(listbox).toBeInTheDocument();
 
     expect(listbox.element().clientHeight).toBeLessThanOrEqual(240);
     expect(listbox.element().scrollHeight).toBeGreaterThan(listbox.element().clientHeight);
   });
 
-  it('should scroll the keyboard-active option into view', async () => {
-    expect.hasAssertions();
-
-    const { locator, componentClassInstance: component } = await render(TestHostComponent);
-    component.manyOptions.set(true);
+  it('scrolls the keyboard-active option into view', async () => {
+    const { locator } = await render(TestHostComponent, { inputs: { manyOptions: true } });
     const trigger = locator.getByTestId('trigger');
     await trigger.click();
 
@@ -156,35 +152,29 @@ describe(Dropdown, () => {
 
     const listbox = page.getByRole('listbox');
     const lastOption = page.getByRole('option', { name: 'Opzione 40' });
-    await vi.waitFor(() => {
-      const optionRect = lastOption.element().getBoundingClientRect();
-      const listboxRect = listbox.element().getBoundingClientRect();
+    await expect.element(lastOption).toBeInTheDocument();
 
-      expect(optionRect.bottom).toBeLessThanOrEqual(listboxRect.bottom + 1);
-      expect(optionRect.top).toBeGreaterThanOrEqual(listboxRect.top - 1);
-    });
+    await expect
+      .poll(() => {
+        const optionRect = lastOption.element().getBoundingClientRect();
+        const listboxRect = listbox.element().getBoundingClientRect();
+
+        return optionRect.bottom <= listboxRect.bottom + 1 && optionRect.top >= listboxRect.top - 1;
+      })
+      .toBe(true);
   });
 
-  it('should select an option on click', async () => {
-    const { locator, componentClassInstance: component } = await render(TestHostComponent);
+  it('selects an option on click and surfaces the value on the trigger', async () => {
+    const { locator } = await render(TestHostComponent);
     const trigger = locator.getByTestId('trigger');
     await trigger.click();
 
-    await page.getByRole('option', { name: 'Opzione A' }).click();
-
-    expect(component.value()).toBe('a');
-  });
-
-  it('should surface the selected value to the trigger', async () => {
-    const { locator } = await render(TestHostComponent);
-    await locator.getByTestId('trigger').click();
-
     await page.getByRole('option', { name: 'Opzione B' }).click();
 
-    await expect.element(locator.getByTestId('trigger-value')).toHaveTextContent('b');
+    await expect.element(trigger.getByTestId('trigger-value')).toHaveTextContent('b');
   });
 
-  it('should mark the selected option with aria-selected and the check icon', async () => {
+  it('marks the selected option with aria-selected and the check icon', async () => {
     const { locator } = await render(TestHostComponent);
     const trigger = locator.getByTestId('trigger');
     await trigger.click();
@@ -199,21 +189,23 @@ describe(Dropdown, () => {
     await expect.element(page.getByTestId('selected-icon')).toBeInTheDocument();
   });
 
-  it('should not select a disabled option on click', async () => {
-    const { locator, componentClassInstance: component } = await render(TestHostComponent);
+  it('does not select a disabled option on click', async () => {
+    const { locator } = await render(TestHostComponent);
     await locator.getByTestId('trigger').click();
 
     await page.getByRole('option', { name: 'Opzione C' }).click();
 
-    expect(component.value()).toBeUndefined();
+    // The click is processed (the option stays on screen) but must not produce a selection.
+    await expect.element(page.getByRole('option', { name: 'Opzione C' })).toBeVisible();
+    await expect.element(locator.getByTestId('trigger-value')).not.toBeInTheDocument();
   });
 
-  it('should keep focus on the trigger and the combobox role when there is no search field', async () => {
+  it('keeps focus on the trigger and the combobox role when there is no search field', async () => {
     const { locator } = await render(TestHostComponent);
     const trigger = locator.getByTestId('trigger');
     await trigger.click();
 
-    expect(document.activeElement).toBe(trigger.element());
+    await expect.element(trigger).toHaveFocus();
     await expect.element(trigger).toHaveAttribute('role', 'combobox');
     await expect.element(trigger).toHaveAttribute('aria-expanded', 'true');
   });
@@ -221,9 +213,8 @@ describe(Dropdown, () => {
   describe('with a search field', () => {
     // Opens the panel and waits until the search field holds focus.
     const openWithSearch = async () => {
-      const rendered = await render(TestHostComponent);
-      rendered.componentClassInstance.withSearch.set(true);
-      const trigger = rendered.locator.getByTestId('trigger');
+      const { locator } = await render(TestHostComponent, { inputs: { withSearch: true } });
+      const trigger = locator.getByTestId('trigger');
       await trigger.click();
 
       const search = page.getByPlaceholder('Cerca');
@@ -232,38 +223,38 @@ describe(Dropdown, () => {
 
       await vi.waitFor(() => expect(document.activeElement).toBe(search.element()));
 
-      return { ...rendered, trigger, search };
+      return { locator, trigger, search };
     };
 
-    it('should move focus into the search field when the panel opens', async () => {
+    it('moves focus into the search field when the panel opens', async () => {
       const { search } = await openWithSearch();
 
-      expect(document.activeElement).toBe(search.element());
+      await expect.element(search).toHaveFocus();
     });
 
-    it('should drive the option list with the arrow keys and select with Enter', async () => {
-      const { componentClassInstance: component } = await openWithSearch();
+    it('drives the option list with the arrow keys and select with Enter', async () => {
+      const { trigger } = await openWithSearch();
 
       // The panel opens with the first option active, so one ArrowDown moves to the second.
       await userEvent.keyboard('{ArrowDown}');
       await userEvent.keyboard('{Enter}');
 
-      expect(component.value()).toBe('b');
+      await expect.element(trigger.getByTestId('trigger-value')).toHaveTextContent('b');
     });
 
-    it('should support ArrowUp and ArrowDown from the search field', async () => {
-      const { componentClassInstance: component } = await openWithSearch();
+    it('supports ArrowUp and ArrowDown from the search field', async () => {
+      const { trigger } = await openWithSearch();
 
       // Walk the list with the navigation keys, landing back on the first option.
       await userEvent.keyboard('{ArrowDown}');
       await userEvent.keyboard('{ArrowUp}');
       await userEvent.keyboard('{Enter}');
 
-      expect(component.value()).toBe('a');
+      await expect.element(trigger.getByTestId('trigger-value')).toHaveTextContent('a');
     });
 
-    it('should leave Home and End to the caret, not to the option list', async () => {
-      const { componentClassInstance: component, search } = await openWithSearch();
+    it('leaves Home and End to the caret, not to the option list', async () => {
+      const { trigger, search } = await openWithSearch();
 
       // The search is a text field now: Home/End move the caret, so the active option stays first.
       await search.fill('op');
@@ -277,10 +268,10 @@ describe(Dropdown, () => {
 
       await userEvent.keyboard('{Enter}');
 
-      expect(component.value()).toBe('a');
+      await expect.element(trigger.getByTestId('trigger-value')).toHaveTextContent('a');
     });
 
-    it('should not show the keyboard focus ring on a pointer-opened panel', async () => {
+    it('does not show the keyboard focus ring on a pointer-opened panel', async () => {
       const { search } = await openWithSearch();
       const group = search.element().closest('drgn-input-group') as HTMLElement;
 
@@ -289,19 +280,15 @@ describe(Dropdown, () => {
       expect(getComputedStyle(group).boxShadow).toBe('none');
     });
 
-    it('should still select an option by click while the search holds focus', async () => {
-      expect.hasAssertions();
-
-      const { componentClassInstance: component } = await openWithSearch();
+    it('still selects an option by click while the search holds focus', async () => {
+      const { trigger } = await openWithSearch();
 
       await page.getByRole('option', { name: 'Opzione B' }).click();
 
-      expect(component.value()).toBe('b');
+      await expect.element(trigger.getByTestId('trigger-value')).toHaveTextContent('b');
     });
 
-    it('should close on Tab and move focus to the next control', async () => {
-      expect.hasAssertions();
-
+    it('closes on Tab and moves focus to the next control', async () => {
       const { locator, trigger, search } = await openWithSearch();
       const after = locator.getByTestId('after');
 
@@ -312,13 +299,10 @@ describe(Dropdown, () => {
       await userEvent.tab();
 
       await expect.element(search).not.toBeInTheDocument();
-
-      await vi.waitFor(() => expect(document.activeElement).toBe(after.element()));
+      await expect.element(after).toHaveFocus();
     });
 
-    it('should hand the combobox to the search field and back to the trigger', async () => {
-      expect.hasAssertions();
-
+    it('hands the combobox to the search field and back to the trigger', async () => {
       const { trigger, search } = await openWithSearch();
       const listbox = page.getByRole('listbox');
 
@@ -327,53 +311,50 @@ describe(Dropdown, () => {
       await expect.element(search).toHaveAttribute('role', 'combobox');
       await expect.element(search).toHaveAttribute('aria-expanded', 'true');
       await expect.element(search).toHaveAttribute('aria-autocomplete', 'list');
+      await expect.poll(() => listbox.element().id).not.toBe('');
       await expect.element(search).toHaveAttribute('aria-controls', listbox.element().id);
       // The trigger falls back to its native role while the search field owns the combobox.
-      expect(trigger.element().hasAttribute('role')).toBeFalsy();
-      expect(trigger.element().hasAttribute('aria-expanded')).toBeFalsy();
-      expect(trigger.element().hasAttribute('aria-activedescendant')).toBeFalsy();
+      await expect.element(trigger).not.toHaveAttribute('role');
+      await expect.element(trigger).not.toHaveAttribute('aria-expanded');
+      await expect.element(trigger).not.toHaveAttribute('aria-activedescendant');
 
       await userEvent.keyboard('{Escape}');
 
       await expect.element(search).not.toBeInTheDocument();
-
-      await vi.waitFor(() => expect(trigger.element().getAttribute('role')).toBe('combobox'));
+      await expect.element(trigger).toHaveAttribute('role', 'combobox');
     });
 
-    it('should point aria-activedescendant at the active option', async () => {
-      expect.hasAssertions();
-
+    it('points aria-activedescendant at the active option', async () => {
       const { search } = await openWithSearch();
       const optionA = page.getByRole('option', { name: 'Opzione A' });
       const optionB = page.getByRole('option', { name: 'Opzione B' });
 
-      await vi.waitFor(() =>
-        expect(search.element().getAttribute('aria-activedescendant')).toBe(optionA.element().id)
-      );
+      await expect.element(optionA).toBeInTheDocument();
+      await expect.element(optionB).toBeInTheDocument();
+      await expect.poll(() => optionA.element().id).not.toBe('');
+      await expect
+        .poll(() => search.element().getAttribute('aria-activedescendant'))
+        .toBe(optionA.element().id);
 
       await userEvent.keyboard('{ArrowDown}');
 
-      await vi.waitFor(() =>
-        expect(search.element().getAttribute('aria-activedescendant')).toBe(optionB.element().id)
-      );
+      await expect
+        .poll(() => search.element().getAttribute('aria-activedescendant'))
+        .toBe(optionB.element().id);
     });
 
-    it('should keep the search field out of the listbox it controls', async () => {
-      expect.hasAssertions();
-
+    it('keeps the search field out of the listbox it controls', async () => {
       const { search } = await openWithSearch();
       const listbox = page.getByRole('listbox');
 
       await expect.element(listbox).toBeInTheDocument();
-
-      await vi.waitFor(() => {
-        expect(search.element().getAttribute('aria-controls')).toBe(listbox.element().id);
-      });
+      await expect.poll(() => listbox.element().id).not.toBe('');
+      await expect.element(search).toHaveAttribute('aria-controls', listbox.element().id);
 
       expect(listbox.element().contains(search.element())).toBeFalsy();
     });
 
-    it('should announce the empty message when the query matches nothing', async () => {
+    it('announces the empty message when the query matches nothing', async () => {
       const { search } = await openWithSearch();
       const status = page.getByRole('status');
 
@@ -389,8 +370,8 @@ describe(Dropdown, () => {
       await expect.element(page.getByRole('option', { name: 'Opzione A' })).toBeInTheDocument();
     });
 
-    it('should narrow the options to the query and select the remaining match', async () => {
-      const { componentClassInstance: component, search } = await openWithSearch();
+    it('narrows the options to the query and selects the remaining match', async () => {
+      const { trigger, search } = await openWithSearch();
 
       await search.fill('b');
 
@@ -401,29 +382,29 @@ describe(Dropdown, () => {
       await userEvent.keyboard('{ArrowDown}');
       await userEvent.keyboard('{Enter}');
 
-      expect(component.value()).toBe('b');
+      await expect.element(trigger.getByTestId('trigger-value')).toHaveTextContent('b');
     });
 
-    it('should close on Escape and return focus to the trigger', async () => {
-      expect.hasAssertions();
-
+    it('closes on Escape and returns focus to the trigger', async () => {
       const { trigger, search } = await openWithSearch();
 
       await userEvent.keyboard('{Escape}');
 
       await expect.element(search).not.toBeInTheDocument();
-
-      await vi.waitFor(() => expect(document.activeElement).toBe(trigger.element()));
+      await expect.element(trigger).toHaveFocus();
     });
   });
 
-  it('should emit queryChange when typing in the search field', async () => {
-    const { locator, componentClassInstance: component } = await render(TestHostComponent);
-    component.withSearch.set(true);
+  it('emits queryChange when typing in the search field', async () => {
+    const queryChange = vi.fn<(query: string) => void>();
+    const { locator } = await render(TestHostComponent, {
+      inputs: { withSearch: true },
+      outputs: { queryChange }
+    });
     await locator.getByTestId('trigger').click();
 
     await page.getByPlaceholder('Cerca').fill('Opz');
 
-    expect(component.query()).toBe('Opz');
+    expect(queryChange).toHaveBeenCalledWith('Opz');
   });
 });

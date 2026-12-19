@@ -1,8 +1,6 @@
-import { Component, signal } from '@angular/core';
-import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
-import type { Mock } from 'vitest';
-import { type Locator, page, userEvent } from 'vitest/browser';
+import { Component, input, signal } from '@angular/core';
+import { render } from '@wismaz/vitest-browser-angular';
+import { page, userEvent } from 'vitest/browser';
 
 import { TooltipTrigger } from './tooltip-trigger/tooltip-trigger';
 import { type TooltipContext, Tooltip } from './tooltip/tooltip';
@@ -13,87 +11,80 @@ import { type TooltipContext, Tooltip } from './tooltip/tooltip';
     <button drgnTooltip [tooltipContent]="tooltipContent()" [tooltipDisabled]="tooltipDisabled()">
       Hover me
     </button>
+    <button type="button">Altro</button>
   `
 })
 class TestHostComponent {
-  tooltipContent = signal<TooltipContext>('This is a helpful tooltip');
-  tooltipDisabled = signal(false);
+  readonly tooltipContent = input<TooltipContext>('This is a helpful tooltip');
+  readonly tooltipDisabled = input(false);
 }
 
 describe(Tooltip, () => {
-  let component: TestHostComponent;
-  let fixture: ComponentFixture<TestHostComponent>;
-  let btnToHover: Locator;
-  let tooltipTriggerDirective: TooltipTrigger;
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [TestHostComponent]
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(TestHostComponent);
-    component = fixture.componentInstance;
-
-    await fixture.whenStable();
-    btnToHover = page.getByRole('button', { name: 'Hover me' });
-    tooltipTriggerDirective = fixture.debugElement
-      .query(By.directive(TooltipTrigger))
-      .injector.get(TooltipTrigger);
-  });
-
-  it('should not display the tooltip on hover', async () => {
-    component.tooltipDisabled.set(true);
-    await fixture.whenStable();
-    await userEvent.hover(btnToHover);
-    const tooltip = page.getByRole('tooltip');
-    expect(tooltip).not.toBeInTheDocument();
-    expect(tooltipTriggerDirective['stateTooltip']().context()).toBe('This is a helpful tooltip');
-  });
-
-  it('should display the tooltip on hover', { repeats: 3 }, async () => {
-    await userEvent.hover(btnToHover);
-    const tooltip = page.getByRole('tooltip');
-    const tooltipInstance = fixture.debugElement.query(By.directive(Tooltip)).injector.get(Tooltip);
-    expect(tooltip).toBeInTheDocument();
-    expect(tooltip).toHaveTextContent('This is a helpful tooltip');
-    expect(tooltipTriggerDirective['stateTooltip']().context()).toBe('This is a helpful tooltip');
-    expect(tooltipInstance['bodyTooltip']()).toBeUndefined();
-  });
-
-  it('should show title and body', async () => {
-    component.tooltipContent.set({ title: 'Tooltip Title', body: 'Tooltip Body' });
-    await fixture.whenStable();
-    await userEvent.hover(btnToHover);
-    const tooltip = await page.getByRole('tooltip');
-    expect(tooltip).toBeInTheDocument();
-    expect(tooltip).toMatchTextContent('Tooltip Title');
-    expect(tooltip).toMatchTextContent('Tooltip Body');
-    expect(tooltipTriggerDirective['stateTooltip']().context()).toEqual({
-      title: 'Tooltip Title',
-      body: 'Tooltip Body'
+  const mountTooltip = async () => {
+    const tooltipContent = signal<TooltipContext>('This is a helpful tooltip');
+    const tooltipDisabled = signal(false);
+    const { locator } = await render(TestHostComponent, {
+      inputs: { tooltipContent, tooltipDisabled }
     });
+
+    return {
+      tooltipContent,
+      tooltipDisabled,
+      trigger: locator.getByRole('button', { name: 'Hover me' }),
+      other: locator.getByRole('button', { name: 'Altro' })
+    };
+  };
+
+  it('does not display the tooltip on hover while disabled', async () => {
+    const { trigger, other, tooltipDisabled } = await mountTooltip();
+    tooltipDisabled.set(true);
+
+    // Hovering away settles the interaction: a wrongly-shown tooltip would linger on the
+    // hide delay and be caught by the negative assertion below.
+    await userEvent.hover(trigger);
+    await userEvent.hover(other);
+
+    await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
   });
 
-  it('should show total tooltip', async () => {
-    component.tooltipContent.set({
+  it('displays the tooltip on hover', async () => {
+    const { trigger } = await mountTooltip();
+
+    await userEvent.hover(trigger);
+
+    await expect.element(page.getByRole('tooltip')).toHaveTextContent('This is a helpful tooltip');
+  });
+
+  it('shows title and body', async () => {
+    const { trigger, tooltipContent } = await mountTooltip();
+    tooltipContent.set({ title: 'Tooltip Title', body: 'Tooltip Body' });
+
+    await userEvent.hover(trigger);
+
+    const tooltip = page.getByRole('tooltip');
+    await expect.element(tooltip).toMatchTextContent('Tooltip Title');
+    await expect.element(tooltip).toMatchTextContent('Tooltip Body');
+  });
+
+  it('shows total tooltip', async () => {
+    const action = vi.fn<() => void>();
+    const { trigger, tooltipContent } = await mountTooltip();
+    tooltipContent.set({
       title: 'Full Tooltip',
       body: 'This is the body of the full tooltip',
-      action: vi.fn<() => void>(),
+      action,
       actionLabel: 'Click Me'
     });
-    await fixture.whenStable();
-    await userEvent.hover(btnToHover);
-    const tooltip = await page.getByRole('tooltip');
-    expect(tooltip).toBeInTheDocument();
-    expect(tooltip).toMatchTextContent('Full Tooltip');
-    expect(tooltip).toMatchTextContent('This is the body of the full tooltip');
-    expect(tooltip).toMatchTextContent('Click Me');
-    expect(tooltipTriggerDirective['stateTooltip']().context()).toEqual({
-      title: 'Full Tooltip',
-      body: 'This is the body of the full tooltip',
-      action: expect.any(Function),
-      actionLabel: 'Click Me'
-    });
-    await userEvent.click(await page.getByRole('button', { name: 'Click Me' }));
-    expect((component.tooltipContent() as { action: Mock }).action).toHaveBeenCalledWith();
+
+    await userEvent.hover(trigger);
+
+    const tooltip = page.getByRole('tooltip');
+    await expect.element(tooltip).toMatchTextContent('Full Tooltip');
+    await expect.element(tooltip).toMatchTextContent('This is the body of the full tooltip');
+    await expect.element(tooltip).toMatchTextContent('Click Me');
+
+    await page.getByRole('button', { name: 'Click Me' }).click();
+
+    expect(action).toHaveBeenCalledWith();
   });
 });

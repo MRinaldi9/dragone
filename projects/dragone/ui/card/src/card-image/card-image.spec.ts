@@ -23,39 +23,61 @@ class TestHostCardImage {
 }
 
 describe(CardImage, () => {
-  const src = signal('https://example.com/image.png');
-  const alt = signal('A descriptive image');
+  async function mountCardImage() {
+    const src = signal('https://example.com/image.png');
+    const alt = signal('A descriptive image');
+    const position = signal<CardImagePosition | undefined>(undefined);
 
-  it('must render the image with src and alt', async () => {
-    const { locator } = await render(CardImage, { inputs: { src, alt } });
+    const { locator } = await render(CardImage, { inputs: { src, alt, position } });
+
+    return { locator, position };
+  }
+
+  async function mountCardImageInCard() {
+    const type = signal<CardType>('portrait');
+    const position = signal<CardImagePosition | undefined>(undefined);
+
+    const { locator } = await render(TestHostCardImage, { inputs: { type, position } });
+
+    return { locator, type, position };
+  }
+
+  it('renders the image with src and alt', async () => {
+    const { locator } = await mountCardImage();
     const img = locator.getByRole('img', { name: 'A descriptive image' });
+
     await expect.element(img).toBeVisible();
     await expect.element(img).toHaveAttribute('src', 'https://example.com/image.png');
   });
 
-  it('must reflect the position on the host', async () => {
-    const { locator } = await render(CardImage, {
-      inputs: { src, alt, position: signal('left') }
-    });
+  it('reflects the position on the host', async () => {
+    const { locator, position } = await mountCardImage();
+
+    position.set('left');
+
     await expect.element(locator).toHaveAttribute('data-position', 'left');
   });
 
-  it('must default to top outside a landscape card', async () => {
-    const { locator } = await render(CardImage, { inputs: { src, alt } });
+  it('defaults to top outside a landscape card', async () => {
+    const { locator } = await mountCardImage();
+
     await expect.element(locator).toHaveAttribute('data-position', 'top');
   });
 
-  it('must default to left inside a landscape card', async () => {
-    const { locator } = await render(TestHostCardImage, {
-      inputs: { type: signal('landscape') }
-    });
+  it('defaults to left inside a landscape card', async () => {
+    const { locator, type } = await mountCardImageInCard();
+
+    type.set('landscape');
+
     await expect.element(locator.getByTestId('image')).toHaveAttribute('data-position', 'left');
   });
 
-  it('must let an explicit position win over the card type', async () => {
-    const { locator } = await render(TestHostCardImage, {
-      inputs: { type: signal('landscape'), position: signal('right') }
-    });
+  it('lets an explicit position win over the card type', async () => {
+    const { locator, type, position } = await mountCardImageInCard();
+
+    type.set('landscape');
+    position.set('right');
+
     await expect.element(locator.getByTestId('image')).toHaveAttribute('data-position', 'right');
   });
 });

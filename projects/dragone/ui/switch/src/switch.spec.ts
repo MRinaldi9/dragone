@@ -1,134 +1,172 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // oxlint-disable typescript/no-explicit-any
-import { Component, signal, viewChild } from '@angular/core';
+import { Component, input, signal } from '@angular/core';
 import { disabled, form, FormField, hidden, readonly } from '@angular/forms/signals';
 import { render } from '@wismaz/vitest-browser-angular';
-import { NgpSwitch } from 'ng-primitives/switch';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 
 import { Switch } from './switch';
 
-const setupForm = () => {
+async function mountSwitch() {
+  const readonlyInput = signal(false);
+  const hiddenInput = signal(false);
+  const disabledInput = signal(false);
+  const touch = vi.fn<() => void>();
+
+  const rendered = await render(Switch, {
+    inputs: { readonly: readonlyInput, hidden: hiddenInput, disabled: disabledInput } as any,
+    outputs: { touch }
+  });
+
+  return {
+    locator: rendered.locator,
+    readonly: readonlyInput,
+    hidden: hiddenInput,
+    disabled: disabledInput,
+    touch
+  };
+}
+
+async function mountSwitchForm() {
+  const isDisabled = signal(false);
+  const isReadonly = signal(false);
+  const isHidden = signal(false);
+
   @Component({
     imports: [FormField, Switch],
-    template: `<drgn-switch [formField]="field" />`
+    template: `
+      <drgn-switch [formField]="field" />
+      <span data-testid="form-value" [attr.data-value]="field().value() ? 'on' : 'off'"></span>
+      <span
+        data-testid="form-disabled"
+        [attr.data-state]="field().disabled() ? 'on' : 'off'"
+      ></span>
+      <span
+        data-testid="form-readonly"
+        [attr.data-state]="field().readonly() ? 'on' : 'off'"
+      ></span>
+      <span data-testid="form-hidden" [attr.data-state]="field().hidden() ? 'on' : 'off'"></span>
+    `
   })
   class FormCmp {
-    isDisabled = signal(false);
-    isReadonly = signal(false);
-    isHidden = signal(false);
+    readonly isDisabled = input(false);
+    readonly isReadonly = input(false);
+    readonly isHidden = input(false);
     readonly field = form(signal(false), path => {
       disabled(path, { when: this.isDisabled });
       readonly(path, { when: this.isReadonly });
       hidden(path, { when: this.isHidden });
     });
-    readonly stateDir = viewChild.required(NgpSwitch);
   }
 
-  return render(FormCmp);
-};
+  const rendered = await render(FormCmp, { inputs: { isDisabled, isReadonly, isHidden } });
+
+  return {
+    locator: rendered.locator,
+    isDisabled,
+    isReadonly,
+    isHidden
+  };
+}
 
 describe(Switch, () => {
-  const touchSpy = vi.fn<() => void>();
-  const readonly = signal(false);
-  const hidden = signal(false);
-  const disabled = signal(false);
+  it('toggles checked state on click', async () => {
+    const { locator } = await mountSwitch();
 
-  afterEach(() => {
-    readonly.set(false);
-    hidden.set(false);
-    disabled.set(false);
-    touchSpy.mockReset();
-  });
-
-  it('should toggle checked state on click', async () => {
-    const { locator } = await render(Switch);
     await expect.element(locator).toHaveAttribute('aria-checked', 'false');
     await locator.click();
     await expect.element(locator).toHaveAttribute('aria-checked', 'true');
   });
 
-  it('should emit touch event on blur', async () => {
-    await render(Switch, { outputs: { touch: touchSpy } });
+  it('emits the touch output on blur', async () => {
+    const { touch } = await mountSwitch();
+
     await userEvent.tab();
-    expect(touchSpy).not.toHaveBeenCalled();
+    expect(touch).not.toHaveBeenCalled();
+
     await userEvent.tab();
-    expect(touchSpy).toHaveBeenCalledOnce();
+    expect(touch).toHaveBeenCalledOnce();
   });
 
-  it('should not be interactive when readonly', async () => {
-    const { locator } = await render(Switch, { inputs: { readonly } });
+  it('marks the switch readonly when the readonly input is true', async () => {
+    const { locator, readonly } = await mountSwitch();
+
     readonly.set(true);
 
     await expect.element(locator).toHaveAttribute('data-readonly');
     await expect.element(locator).toHaveAttribute('aria-checked', 'false');
   });
 
-  it('should be hidden when hidden is true', async () => {
-    const { locator } = await render(Switch, { inputs: { hidden } });
+  it('hides the switch when the hidden input is true', async () => {
+    const { locator, hidden } = await mountSwitch();
+
     hidden.set(true);
+
     await expect.element(locator).toHaveAttribute('data-hidden');
     await expect.element(locator).not.toBeInViewport();
   });
 
-  it('should be disabled', async () => {
-    const { locator } = await render(Switch, { inputs: { disabled } as any });
+  it('marks the switch disabled when the disabled input is true', async () => {
+    const { locator, disabled } = await mountSwitch();
+
     await expect.element(locator).toHaveAttribute('aria-disabled', 'false');
     disabled.set(true);
     await expect.element(locator).toHaveAttribute('aria-disabled', 'true');
   });
 
   describe('form integration', () => {
-    it('should update form value on toggle', async () => {
-      const {
-        componentClassInstance: { field },
-        locator
-      } = await setupForm();
-      const switchElement = await locator.getByRole('switch');
+    it('updates the form value on toggle', async () => {
+      const { locator } = await mountSwitchForm();
+      const switchElement = locator.getByRole('switch');
+
       await expect.element(switchElement).toHaveAttribute('aria-checked', 'false');
-      expect(field().value()).toBeFalsy();
+      await expect.element(page.getByTestId('form-value')).toHaveAttribute('data-value', 'off');
+
       await switchElement.click();
+
       await expect.element(switchElement).toHaveAttribute('aria-checked', 'true');
-      expect(field().value()).toBeTruthy();
+      await expect.element(page.getByTestId('form-value')).toHaveAttribute('data-value', 'on');
     });
 
-    it('should disable component trough form api', async () => {
-      const {
-        componentClassInstance: { field, isDisabled },
-        locator
-      } = await setupForm();
-      const switchElement = await locator.getByRole('switch');
+    it('disables the switch through the form API', async () => {
+      const { locator, isDisabled } = await mountSwitchForm();
+      const switchElement = locator.getByRole('switch');
+
       await expect.element(switchElement).toHaveAttribute('aria-disabled', 'false');
-      expect(field().disabled()).toBeFalsy();
+      await expect.element(page.getByTestId('form-disabled')).toHaveAttribute('data-state', 'off');
+
       isDisabled.set(true);
+
       await expect.element(switchElement).toHaveAttribute('aria-disabled', 'true');
-      expect(field().disabled()).toBeTruthy();
+      await expect.element(page.getByTestId('form-disabled')).toHaveAttribute('data-state', 'on');
     });
 
-    it('should readonly component trough form api', async () => {
-      const {
-        componentClassInstance: { field, isReadonly },
-        locator
-      } = await setupForm();
-      const switchElement = await locator.getByRole('switch');
+    it('marks the switch readonly through the form API', async () => {
+      const { locator, isReadonly } = await mountSwitchForm();
+      const switchElement = locator.getByRole('switch');
+
       await expect.element(switchElement).not.toHaveAttribute('data-readonly');
-      expect(field().readonly()).toBeFalsy();
+      await expect.element(page.getByTestId('form-readonly')).toHaveAttribute('data-state', 'off');
+
       isReadonly.set(true);
+
       await expect.element(switchElement).toHaveAttribute('data-readonly');
-      expect(field().readonly()).toBeTruthy();
+      await expect.element(page.getByTestId('form-readonly')).toHaveAttribute('data-state', 'on');
     });
 
-    it('should hidden component trough form api', async () => {
-      const {
-        componentClassInstance: { field, isHidden },
-        locator
-      } = await setupForm();
-      const switchElement = await locator.getByRole('switch');
+    it('hides the switch through the form API', async () => {
+      const { locator, isHidden } = await mountSwitchForm();
+      const switchElement = locator.getByRole('switch');
+      // Resolved while visible: a hidden element leaves the accessibility tree.
+      const switchHandle = switchElement.element();
+
       await expect.element(switchElement).not.toHaveAttribute('data-hidden');
-      expect(field().hidden()).toBeFalsy();
+      await expect.element(page.getByTestId('form-hidden')).toHaveAttribute('data-state', 'off');
+
       isHidden.set(true);
-      await expect.element(switchElement).not.toBeInViewport();
-      expect(field().hidden()).toBeTruthy();
+
+      await expect.element(page.getByTestId('form-hidden')).toHaveAttribute('data-state', 'on');
+      await expect.poll(() => switchHandle.checkVisibility()).toBe(false);
     });
   });
 });

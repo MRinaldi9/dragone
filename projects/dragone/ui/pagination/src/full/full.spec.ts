@@ -1,4 +1,4 @@
-import { Component, input, signal } from '@angular/core';
+import { Component, input, type Signal, signal } from '@angular/core';
 import { render } from '@wismaz/vitest-browser-angular';
 import { page } from 'vitest/browser';
 
@@ -21,13 +21,13 @@ import { Full } from './full';
 })
 class TestHost {
   readonly totalItems = input(100);
+  readonly disabled = input(false);
+  readonly showPageSize = input(true);
+  readonly showRange = input(true);
+  readonly showPageJumper = input(true);
+  readonly showNav = input(true);
   readonly currentPage = signal(1);
   readonly currentPageSize = signal(10);
-  readonly disabled = signal(false);
-  readonly showPageSize = signal(true);
-  readonly showRange = signal(true);
-  readonly showPageJumper = signal(true);
-  readonly showNav = signal(true);
 }
 
 @Component({
@@ -39,18 +39,58 @@ class TestHost {
   `
 })
 class BoardHost {
-  readonly width = signal(1016);
+  readonly width = input(1016);
 }
 
-describe(Full, () => {
-  const totalItems = signal(100);
+type FullLocator = Awaited<ReturnType<typeof mountFull>>['locator'];
 
-  afterEach(() => {
-    totalItems.set(100);
+const mountFull = async () => {
+  const totalItems = signal(100);
+  const disabled = signal(false);
+  const showPageSize = signal(true);
+  const showRange = signal(true);
+  const showPageJumper = signal(true);
+  const showNav = signal(true);
+  const { locator, componentClassInstance: host } = await render(TestHost, {
+    inputs: { totalItems, disabled, showPageSize, showRange, showPageJumper, showNav }
   });
 
-  it('should render the range, the page count and the page strip', async () => {
-    const { locator } = await render(TestHost, { inputs: { totalItems } });
+  return {
+    locator,
+    host,
+    totalItems,
+    disabled,
+    showPageSize,
+    showRange,
+    showPageJumper,
+    showNav
+  };
+};
+
+const mountBoard = async (width: Signal<number> = signal(1016)) => {
+  const { locator } = await render(BoardHost, { inputs: { width } });
+
+  return { locator, width };
+};
+
+const jumpToPage = async (locator: FullLocator, pageNumber: string): Promise<void> => {
+  await locator.getByRole('combobox', { name: 'Vai a pagina' }).click();
+  await page.getByRole('option', { name: pageNumber }).click();
+};
+
+const selectPageSize = async (locator: FullLocator, pageSize: string): Promise<void> => {
+  await locator.getByRole('combobox', { name: 'Elementi per pagina:' }).click();
+  await page.getByRole('option', { name: pageSize }).click();
+};
+
+const visibleDividerCount = (locator: FullLocator): number =>
+  (locator.getByTestId('pagination-divider').elements() as HTMLElement[]).filter(divider =>
+    divider.checkVisibility()
+  ).length;
+
+describe(Full, () => {
+  it('renders the range, the page count and the page strip', async () => {
+    const { locator } = await mountFull();
 
     await expect
       .element(locator.getByTestId('pagination-range'))
@@ -63,8 +103,8 @@ describe(Full, () => {
       .toBeInTheDocument();
   });
 
-  it('should name the page-size select after its visible label', async () => {
-    const { locator } = await render(TestHost, { inputs: { totalItems } });
+  it('names the page-size select after its visible label', async () => {
+    const { locator } = await mountFull();
 
     await expect
       .element(locator.getByRole('combobox', { name: 'Elementi per pagina:' }))
@@ -74,37 +114,40 @@ describe(Full, () => {
       .toBeInTheDocument();
   });
 
-  it('should leave the numbered pages to the standalone strip', async () => {
-    const { locator } = await render(TestHost, { inputs: { totalItems } });
+  it('leaves the numbered pages to the standalone strip', async () => {
+    const { locator } = await mountFull();
 
+    await expect.element(locator.getByRole('button', { name: 'Pagina precedente' })).toBeDisabled();
+    await expect.element(locator.getByRole('button', { name: 'Pagina successiva' })).toBeEnabled();
     await expect.element(locator.getByRole('button', { name: 'Pagina 2' })).not.toBeInTheDocument();
     await expect
       .element(locator.getByRole('button', { name: 'Pagina 10' }))
       .not.toBeInTheDocument();
-    await expect.element(locator.getByRole('button', { name: 'Pagina precedente' })).toBeDisabled();
-    await expect.element(locator.getByRole('button', { name: 'Pagina successiva' })).toBeEnabled();
   });
 
-  it('should separate the range from the page jumper with a single rule', async () => {
-    const { locator } = await render(TestHost, { inputs: { totalItems } });
+  it('separates the range from the page jumper with a single rule', async () => {
+    const { locator } = await mountFull();
 
-    const dividers = locator.getByTestId('pagination-divider').elements() as HTMLElement[];
-    expect(dividers).toHaveLength(1);
-    expect(dividers.every(divider => divider.checkVisibility())).toBeTruthy();
+    await expect.poll(() => locator.getByTestId('pagination-divider').elements()).toHaveLength(1);
+    await expect.element(locator.getByTestId('pagination-divider')).toBeVisible();
   });
 
-  it('should drop the rule when nothing precedes the page jumper', async () => {
-    const { componentClassInstance, locator } = await render(TestHost, { inputs: { totalItems } });
-    componentClassInstance.showPageSize.set(false);
-    componentClassInstance.showRange.set(false);
+  it('drops the rule when nothing precedes the page jumper', async () => {
+    const { locator, showPageSize, showRange } = await mountFull();
+
+    await expect.element(locator.getByTestId('pagination-range')).toBeInTheDocument();
+    await expect.element(locator.getByTestId('pagination-divider')).toBeVisible();
+
+    showPageSize.set(false);
+    showRange.set(false);
 
     await expect.element(locator.getByTestId('pagination-range')).not.toBeInTheDocument();
-    const dividers = locator.getByTestId('pagination-divider').elements() as HTMLElement[];
-    expect(dividers.filter(divider => divider.checkVisibility())).toHaveLength(0);
+    await expect.poll(() => visibleDividerCount(locator)).toBe(0);
   });
 
-  it('should derive the page count from the total items and the page size', async () => {
-    const { locator } = await render(TestHost, { inputs: { totalItems } });
+  it('derives the page count from the total items and the page size', async () => {
+    const { locator, totalItems } = await mountFull();
+
     totalItems.set(37);
 
     await expect
@@ -115,40 +158,55 @@ describe(Full, () => {
       .toHaveTextContent('1 - 10 di 37 Elementi');
   });
 
-  it('should move the range with the current page', async () => {
-    const { componentClassInstance, locator } = await render(TestHost, { inputs: { totalItems } });
-    componentClassInstance.currentPage.set(3);
+  it('moves the range with the current page', async () => {
+    const { locator } = await mountFull();
+
+    await locator.getByRole('button', { name: 'Pagina successiva' }).click();
+    await locator.getByRole('button', { name: 'Pagina successiva' }).click();
 
     await expect
       .element(locator.getByTestId('pagination-range'))
       .toHaveTextContent('21 - 30 di 100 Elementi');
   });
 
-  it('should reset to the first page when the page size changes', async () => {
-    const { componentClassInstance, locator } = await render(TestHost, { inputs: { totalItems } });
-    componentClassInstance.currentPage.set(5);
+  it('resets to the first page when the page size changes', async () => {
+    const { locator } = await mountFull();
 
-    await locator.getByRole('combobox', { name: 'Elementi per pagina:' }).click();
-    await page.getByRole('option', { name: '20' }).click();
+    await jumpToPage(locator, '5');
+    await expect
+      .element(locator.getByTestId('pagination-range'))
+      .toHaveTextContent('41 - 50 di 100 Elementi');
 
-    expect(componentClassInstance.currentPageSize()).toBe(20);
-    expect(componentClassInstance.currentPage()).toBe(1);
+    await selectPageSize(locator, '20');
+
+    await expect
+      .element(locator.getByTestId('pagination-range'))
+      .toHaveTextContent('1 - 20 di 100 Elementi');
+    await expect
+      .element(locator.getByTestId('pagination-page-count'))
+      .toHaveTextContent('di 5 Pagine');
   });
 
-  it('should change the page from the page jumper', async () => {
-    const { componentClassInstance, locator } = await render(TestHost, { inputs: { totalItems } });
+  it('changes the page from the page jumper', async () => {
+    const { locator } = await mountFull();
 
-    await locator.getByRole('combobox', { name: 'Vai a pagina' }).click();
-    await page.getByRole('option', { name: '4' }).click();
+    await jumpToPage(locator, '4');
 
-    expect(componentClassInstance.currentPage()).toBe(4);
+    await expect
+      .element(locator.getByTestId('pagination-range'))
+      .toHaveTextContent('31 - 40 di 100 Elementi');
   });
 
-  it('should pull the page back when the page count shrinks under it', async () => {
-    const { componentClassInstance, locator } = await render(TestHost, { inputs: { totalItems } });
-    componentClassInstance.currentPage.set(10);
+  it('pulls the page back when the page count shrinks under it', async () => {
+    const { locator, host } = await mountFull();
 
-    componentClassInstance.currentPageSize.set(50);
+    await jumpToPage(locator, '10');
+    await expect
+      .element(locator.getByTestId('pagination-range'))
+      .toHaveTextContent('91 - 100 di 100 Elementi');
+
+    // A direct model write must pull the page back; the select resets to the first page instead.
+    host.currentPageSize.set(50);
 
     await expect
       .element(locator.getByTestId('pagination-range'))
@@ -156,45 +214,60 @@ describe(Full, () => {
     await expect
       .element(locator.getByTestId('pagination-page-count'))
       .toHaveTextContent('di 2 Pagine');
-    expect(componentClassInstance.currentPage()).toBe(2);
   });
 
-  it('should drop the pieces whose boolean is off', async () => {
-    const { componentClassInstance, locator } = await render(TestHost, { inputs: { totalItems } });
-    componentClassInstance.showPageSize.set(false);
-    componentClassInstance.showRange.set(false);
-    componentClassInstance.showPageJumper.set(false);
+  it('drops the pieces whose boolean is off', async () => {
+    const { locator, showPageSize, showRange, showPageJumper } = await mountFull();
+
+    await expect.element(locator.getByTestId('pagination-range')).toBeInTheDocument();
+    await expect.element(locator.getByTestId('pagination-page-count')).toBeInTheDocument();
+    await expect
+      .element(locator.getByRole('combobox', { name: 'Elementi per pagina:' }))
+      .toBeInTheDocument();
+
+    showPageSize.set(false);
+    showRange.set(false);
+    showPageJumper.set(false);
 
     await expect.element(locator.getByTestId('pagination-range')).not.toBeInTheDocument();
     await expect.element(locator.getByTestId('pagination-page-count')).not.toBeInTheDocument();
     await expect.element(locator.getByRole('combobox')).not.toBeInTheDocument();
-    expect(locator.getByTestId('pagination-divider').elements()).toHaveLength(0);
+    await expect.poll(() => locator.getByTestId('pagination-divider').elements()).toHaveLength(0);
     await expect.element(locator.getByRole('button', { name: 'Pagina successiva' })).toBeEnabled();
   });
 
-  it('should drop the rule with the page jumper', async () => {
-    const { componentClassInstance, locator } = await render(TestHost, { inputs: { totalItems } });
-    componentClassInstance.showPageJumper.set(false);
+  it('drops the rule with the page jumper', async () => {
+    const { locator, showPageJumper } = await mountFull();
+
+    await expect.element(locator.getByTestId('pagination-page-count')).toBeInTheDocument();
+
+    showPageJumper.set(false);
 
     await expect.element(locator.getByTestId('pagination-page-count')).not.toBeInTheDocument();
-    expect(locator.getByTestId('pagination-divider').elements()).toHaveLength(0);
+    await expect.poll(() => locator.getByTestId('pagination-divider').elements()).toHaveLength(0);
     await expect
       .element(locator.getByTestId('pagination-range'))
       .toHaveTextContent('1 - 10 di 100 Elementi');
   });
 
-  it('should drop the strip and its tile when the nav is off', async () => {
-    const { componentClassInstance, locator } = await render(TestHost, { inputs: { totalItems } });
-    componentClassInstance.showNav.set(false);
+  it('drops the strip and its tile when the nav is off', async () => {
+    const { locator, showNav } = await mountFull();
+
+    await expect
+      .element(locator.getByRole('navigation', { name: 'Paginazione' }))
+      .toBeInTheDocument();
+
+    showNav.set(false);
 
     await expect
       .element(locator.getByRole('navigation', { name: 'Paginazione' }))
       .not.toBeInTheDocument();
   });
 
-  it('should disable the selects and the strip together', async () => {
-    const { componentClassInstance, locator } = await render(TestHost, { inputs: { totalItems } });
-    componentClassInstance.disabled.set(true);
+  it('disables the selects and the strip together', async () => {
+    const { locator, disabled } = await mountFull();
+
+    disabled.set(true);
 
     await expect.element(locator.getByRole('button', { name: 'Pagina successiva' })).toBeDisabled();
     // The Select exposes its disabled state as `data-disabled` and removes it from the tab order;
@@ -207,8 +280,8 @@ describe(Full, () => {
       .toHaveAttribute('data-disabled');
   });
 
-  it('should lay the bar out on the spec board', async () => {
-    const { locator } = await render(BoardHost);
+  it('lays the bar out on the spec board', async () => {
+    const { locator } = await mountBoard();
 
     const bar = locator.getByTestId('pagination-bar').element() as HTMLElement;
     const nav = locator.getByTestId('pagination-nav').element() as HTMLElement;
@@ -230,20 +303,18 @@ describe(Full, () => {
     expect(Math.round(box(next).left)).toBe(Math.round(box(previous).right));
   });
 
-  it('should keep the cursor tile on the bar line at any width', async () => {
-    const { componentClassInstance, fixture, locator } = await render(BoardHost);
+  it.each([1016, 900, 850, 800, 700])(
+    'keeps the cursor tile on the bar line at width %i',
+    async width => {
+      const { locator } = await mountBoard(signal(width));
+      const bar = locator.getByTestId('pagination-bar').element() as HTMLElement;
+      const nav = locator.getByTestId('pagination-nav').element() as HTMLElement;
 
-    const bar = locator.getByTestId('pagination-bar').element() as HTMLElement;
-    const nav = locator.getByTestId('pagination-nav').element() as HTMLElement;
-
-    // The bar used to wrap, which dropped the tile under the controls as soon as the three regions
-    // did not fit — at 850px the bar grew to 118px with the tile on a second line.
-    for (const width of [1016, 900, 850, 800, 700]) {
-      componentClassInstance.width.set(width);
-      await fixture.whenStable();
-      expect(Math.round(nav.getBoundingClientRect().top)).toBe(
-        Math.round(bar.getBoundingClientRect().top)
-      );
+      // The bar used to wrap, which dropped the tile under the controls as soon as the three
+      // regions did not fit — at 850px the bar grew to 118px with the tile on a second line.
+      await expect
+        .poll(() => Math.round(nav.getBoundingClientRect().top))
+        .toBe(Math.round(bar.getBoundingClientRect().top));
     }
-  });
+  );
 });

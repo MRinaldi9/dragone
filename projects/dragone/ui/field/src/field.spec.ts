@@ -112,8 +112,9 @@ describe(Field, () => {
     await expect.element(error).toBeInTheDocument();
 
     // Aria-describedby must reference both the description and the error, in that order
-    const describedBy = checkbox.element().getAttribute('aria-describedby') ?? '';
-    expect(describedBy.split(' ')).toEqual([description.element().id, error.element().id]);
+    await expect
+      .element(checkbox)
+      .toHaveAttribute('aria-describedby', `${description.element().id} ${error.element().id}`);
   });
 
   describe('custom error template', () => {
@@ -124,8 +125,10 @@ describe(Field, () => {
       const alert = locator.getByRole('alert');
       await expect.element(alert).toMatchTextContent('!');
       // The projected template replaces the default message instead of duplicating it
-      expect(alert.getByText('This field is required', { exact: true }).elements()).toHaveLength(1);
-      expect(alert.getByText('!', { exact: true }).elements()).toHaveLength(1);
+      await expect
+        .poll(() => alert.getByText('This field is required', { exact: true }).elements().length)
+        .toBe(1);
+      await expect.poll(() => alert.getByText('!', { exact: true }).elements().length).toBe(1);
     });
 
     it('exposes kind and message in the template context', async () => {
@@ -147,14 +150,18 @@ describe(Field, () => {
       const alert = locator.getByRole('alert');
       await expect.element(alert).toBeInTheDocument();
       // One icon per failed validator
-      expect(alert.getByText('!', { exact: true }).elements()).toHaveLength(2);
-      const kinds = alert
-        .getByText(/^(minLength|pattern)$/)
-        .elements()
-        .map(el => el.textContent?.trim());
-      expect(kinds).toEqual(['minLength', 'pattern']);
+      await expect.poll(() => alert.getByText('!', { exact: true }).elements().length).toBe(2);
+      // The failed validators are exposed in schema order
+      await expect
+        .poll(() =>
+          alert
+            .getByText(/^(minLength|pattern)$/)
+            .elements()
+            .map(element => element.textContent?.trim())
+        )
+        .toEqual(['minLength', 'pattern']);
       // A single live region wraps all errors: one announcement only
-      expect(alert.elements()).toHaveLength(1);
+      await expect.poll(() => alert.elements().length).toBe(1);
     });
   });
 });

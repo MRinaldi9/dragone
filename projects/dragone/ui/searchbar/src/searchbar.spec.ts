@@ -1,4 +1,4 @@
-import { Component, output, signal } from '@angular/core';
+import { Component, output, signal, ViewChild } from '@angular/core';
 import { form, FormField, required } from '@angular/forms/signals';
 import { render } from '@wismaz/vitest-browser-angular';
 import { page, userEvent, type Locator } from 'vitest/browser';
@@ -13,26 +13,20 @@ const suggestionList = ['Relazionale', 'Relazione', 'Relazioni', 'Relazioni indu
   imports: [Searchbar],
   template: `
     <drgn-searchbar
-      [value]="value()"
-      [searchLabel]="searchLabel()"
-      [ariaLabel]="ariaLabel()"
-      [clearInputAriaLabel]="clearInputAriaLabel()"
-      [suggestions]="suggestions()"
-      (valueChange)="value.set($event); valueChange.emit($event)"
+      (valueChange)="valueChange.emit($event)"
       (touch)="touch.emit()"
       (searchSubmit)="searchSubmit.emit($event)"
       (clearValue)="clearValue.emit()"
       (suggestionSelected)="suggestionSelected.emit($event)"
     />
+    <button data-testid="focus-input" (click)="searchbar?.focus({ preventScroll: true })">
+      Metti a fuoco
+    </button>
     <button data-testid="outside">Fuori</button>
   `
 })
 class SearchbarHost {
-  readonly value = signal('');
-  readonly searchLabel = signal('Ricerca');
-  readonly ariaLabel = signal<string | undefined>(undefined);
-  readonly clearInputAriaLabel = signal('Cancella testo');
-  readonly suggestions = signal<readonly string[]>([]);
+  @ViewChild(Searchbar) searchbar?: Searchbar;
   readonly valueChange = output<string>();
   readonly touch = output<void>();
   readonly searchSubmit = output<string>();
@@ -46,6 +40,11 @@ class SearchbarHost {
     <drgn-field label="Cerca" description="Inserisci testo">
       <drgn-searchbar [formField]="form.query" />
     </drgn-field>
+    <span data-testid="form-value">{{ form.query().value() }}</span>
+    <span data-testid="form-touched">{{ form.query().touched() }}</span>
+    <button data-testid="set-form-value" (click)="form.query().value.set('Riforma')">
+      Imposta Riforma
+    </button>
     <button data-testid="outside">Fuori</button>
   `
 })
@@ -64,12 +63,6 @@ const createSpies = () => ({
   suggestionSelected: vi.fn<(value: string) => void>(),
   touch: vi.fn<() => void>()
 });
-
-const renderSearchbar = async () => {
-  const spies = createSpies();
-  const result = await render(SearchbarHost, { outputs: spies });
-  return { ...result, spies };
-};
 
 // Tabs forward until the focus lands outside the searchbar, whatever its inner tab stops are.
 const tabOut = async (outside: Locator): Promise<void> => {
@@ -132,7 +125,7 @@ describe(Searchbar, () => {
     });
 
     it('exposes a searchbox without combobox semantics', async () => {
-      const { locator } = await renderSearchbar();
+      const { locator } = await render(Searchbar);
 
       const searchbox = locator.getByRole('searchbox');
       await expect.element(searchbox).toBeInTheDocument();
@@ -141,19 +134,22 @@ describe(Searchbar, () => {
     });
 
     it('shows the clear button only when the query is valued', async () => {
-      const { locator, componentClassInstance: host } = await renderSearchbar();
+      const { locator } = await render(Searchbar);
       const clearButton = locator.getByRole('button', { name: 'Cancella testo' });
 
       await expect.element(clearButton).not.toBeInTheDocument();
 
-      host.value.set('Pensione');
+      await locator.getByRole('searchbox').fill('Pensione');
 
       await expect.element(clearButton).toBeVisible();
     });
 
     it('clears the query when the clear button is clicked, keeping the focus on the input', async () => {
-      const { locator, componentClassInstance: host, spies } = await renderSearchbar();
-      host.value.set('Pensione');
+      const spies = createSpies();
+      const { locator } = await render(Searchbar, {
+        inputs: { value: 'Pensione' },
+        outputs: spies
+      });
       const searchbox = locator.getByRole('searchbox');
 
       await locator.getByRole('button', { name: 'Cancella testo' }).click();
@@ -161,13 +157,15 @@ describe(Searchbar, () => {
       await expect.element(searchbox).toHaveValue('');
       expect(spies.valueChange).toHaveBeenCalledWith('');
       expect(spies.clearValue).toHaveBeenCalledOnce();
-      expect(host.value()).toBe('');
       await expect.element(searchbox).toHaveFocus();
     });
 
     it('clears the query when Escape is pressed on a valued input', async () => {
-      const { locator, componentClassInstance: host, spies } = await renderSearchbar();
-      host.value.set('Pensione');
+      const spies = createSpies();
+      const { locator } = await render(Searchbar, {
+        inputs: { value: 'Pensione' },
+        outputs: spies
+      });
       const searchbox = locator.getByRole('searchbox');
       await searchbox.click();
 
@@ -180,8 +178,11 @@ describe(Searchbar, () => {
     });
 
     it('emits searchSubmit with the current query when the submit button is clicked', async () => {
-      const { locator, componentClassInstance: host, spies } = await renderSearchbar();
-      host.value.set('Pensione');
+      const spies = createSpies();
+      const { locator } = await render(Searchbar, {
+        inputs: { value: 'Pensione' },
+        outputs: spies
+      });
 
       await locator.getByRole('button', { name: 'Ricerca' }).click();
 
@@ -189,7 +190,8 @@ describe(Searchbar, () => {
     });
 
     it('emits searchSubmit with the current query when Enter is pressed', async () => {
-      const { locator, spies } = await renderSearchbar();
+      const spies = createSpies();
+      const { locator } = await render(Searchbar, { outputs: spies });
       await locator.getByRole('searchbox').fill('Pensione');
 
       await userEvent.keyboard('{Enter}');
@@ -224,8 +226,7 @@ describe(Searchbar, () => {
     });
 
     it('uses ariaLabel as the input aria-label when provided', async () => {
-      const { locator, componentClassInstance: host } = await renderSearchbar();
-      host.ariaLabel.set('Cerca nel portale');
+      const { locator } = await render(Searchbar, { inputs: { ariaLabel: 'Cerca nel portale' } });
 
       await expect
         .element(locator.getByRole('searchbox'))
@@ -233,8 +234,7 @@ describe(Searchbar, () => {
     });
 
     it('falls back to searchLabel as the input aria-label', async () => {
-      const { locator, componentClassInstance: host } = await renderSearchbar();
-      host.searchLabel.set('Cerca nel portale');
+      const { locator } = await render(Searchbar, { inputs: { searchLabel: 'Cerca nel portale' } });
 
       await expect
         .element(locator.getByRole('searchbox'))
@@ -242,10 +242,13 @@ describe(Searchbar, () => {
     });
 
     it('names the submit button after searchLabel and the clear button after clearInputAriaLabel', async () => {
-      const { locator, componentClassInstance: host } = await renderSearchbar();
-      host.searchLabel.set('Cerca nel portale');
-      host.clearInputAriaLabel.set('Cancella ricerche');
-      host.value.set('Pensione');
+      const { locator } = await render(Searchbar, {
+        inputs: {
+          searchLabel: 'Cerca nel portale',
+          clearInputAriaLabel: 'Cancella ricerche',
+          value: 'Pensione'
+        }
+      });
 
       await expect
         .element(locator.getByRole('button', { name: 'Cerca nel portale' }))
@@ -256,15 +259,16 @@ describe(Searchbar, () => {
     });
 
     it('moves the focus to the input via focus()', async () => {
-      const { locator, componentClassInstance } = await render(Searchbar);
+      const { locator } = await render(SearchbarHost);
 
-      componentClassInstance.focus({ preventScroll: true });
+      await locator.getByTestId('focus-input').click();
 
       await expect.element(locator.getByRole('searchbox')).toHaveFocus();
     });
 
     it('emits touch only when the focus leaves the component', async () => {
-      const { locator, spies } = await renderSearchbar();
+      const spies = createSpies();
+      const { locator } = await render(SearchbarHost, { outputs: spies });
       const searchbox = locator.getByRole('searchbox');
       await searchbox.click();
 
@@ -278,8 +282,7 @@ describe(Searchbar, () => {
 
   describe('autocomplete searchbar', () => {
     it('exposes combobox semantics on the input while closed', async () => {
-      const { locator, componentClassInstance: host } = await renderSearchbar();
-      host.suggestions.set(suggestionList);
+      const { locator } = await render(Searchbar, { inputs: { suggestions: suggestionList } });
 
       const combobox = locator.getByRole('combobox');
       await expect.element(combobox).toBeInTheDocument();
@@ -290,40 +293,43 @@ describe(Searchbar, () => {
     });
 
     it('opens the popup with every suggestion on focus and pre-activates no option', async () => {
-      const { locator, componentClassInstance: host } = await renderSearchbar();
-      host.suggestions.set(suggestionList);
+      const { locator } = await render(Searchbar, { inputs: { suggestions: suggestionList } });
 
       const combobox = locator.getByRole('combobox');
       await combobox.click();
 
       await expect.element(page.getByRole('listbox')).toBeInTheDocument();
-      for (const name of suggestionList) {
-        await expect.element(option(name)).toBeInTheDocument();
-      }
+      await expect.element(option('Relazionale')).toBeInTheDocument();
+      await expect.element(option('Relazione')).toBeInTheDocument();
+      await expect.element(option('Relazioni')).toBeInTheDocument();
+      await expect.element(option('Relazioni industriali')).toBeInTheDocument();
       await expect.element(combobox).toHaveAttribute('aria-expanded', 'true');
       await expect.element(combobox).not.toHaveAttribute('aria-activedescendant');
     });
 
     it('filters the suggestions on the trimmed query, case-insensitively', async () => {
-      const { locator, componentClassInstance: host } = await renderSearchbar();
-      host.suggestions.set(suggestionList);
+      const { locator } = await render(Searchbar, { inputs: { suggestions: suggestionList } });
       const combobox = locator.getByRole('combobox');
 
       await combobox.fill('relazion');
-      for (const name of suggestionList) {
-        await expect.element(option(name)).toBeInTheDocument();
-      }
+      await expect.element(option('Relazionale')).toBeInTheDocument();
+      await expect.element(option('Relazione')).toBeInTheDocument();
+      await expect.element(option('Relazioni')).toBeInTheDocument();
+      await expect.element(option('Relazioni industriali')).toBeInTheDocument();
 
       await combobox.fill(' RELAZIONE ');
       await expect.element(option('Relazione')).toBeInTheDocument();
-      for (const name of ['Relazionale', 'Relazioni', 'Relazioni industriali']) {
-        await expect.element(option(name)).not.toBeInTheDocument();
-      }
+      await expect.element(option('Relazionale')).not.toBeInTheDocument();
+      await expect.element(option('Relazioni')).not.toBeInTheDocument();
+      await expect.element(option('Relazioni industriali')).not.toBeInTheDocument();
     });
 
     it('submits the typed query on Enter when no option is active', async () => {
-      const { locator, componentClassInstance: host, spies } = await renderSearchbar();
-      host.suggestions.set(suggestionList);
+      const spies = createSpies();
+      const { locator } = await render(Searchbar, {
+        inputs: { suggestions: suggestionList },
+        outputs: spies
+      });
       const combobox = locator.getByRole('combobox');
       await combobox.fill('Relazione');
       await expect.element(combobox).not.toHaveAttribute('aria-activedescendant');
@@ -336,8 +342,7 @@ describe(Searchbar, () => {
     });
 
     it('moves the active option through the suggestions with ArrowDown and ArrowUp', async () => {
-      const { locator, componentClassInstance: host } = await renderSearchbar();
-      host.suggestions.set(suggestionList);
+      const { locator } = await render(Searchbar, { inputs: { suggestions: suggestionList } });
       const combobox = locator.getByRole('combobox');
       await combobox.click();
 
@@ -360,8 +365,11 @@ describe(Searchbar, () => {
     });
 
     it('selects the active option on Enter and closes the popup', async () => {
-      const { locator, componentClassInstance: host, spies } = await renderSearchbar();
-      host.suggestions.set(suggestionList);
+      const spies = createSpies();
+      const { locator } = await render(Searchbar, {
+        inputs: { suggestions: suggestionList },
+        outputs: spies
+      });
       const combobox = locator.getByRole('combobox');
       await combobox.click();
       await userEvent.keyboard('{ArrowDown}');
@@ -375,8 +383,11 @@ describe(Searchbar, () => {
     });
 
     it('selects an option on click and closes the popup', async () => {
-      const { locator, componentClassInstance: host, spies } = await renderSearchbar();
-      host.suggestions.set(suggestionList);
+      const spies = createSpies();
+      const { locator } = await render(Searchbar, {
+        inputs: { suggestions: suggestionList },
+        outputs: spies
+      });
       const combobox = locator.getByRole('combobox');
       await combobox.click();
 
@@ -388,8 +399,11 @@ describe(Searchbar, () => {
     });
 
     it('keeps the query on the first Escape and clears it on the second', async () => {
-      const { locator, componentClassInstance: host, spies } = await renderSearchbar();
-      host.suggestions.set(suggestionList);
+      const spies = createSpies();
+      const { locator } = await render(Searchbar, {
+        inputs: { suggestions: suggestionList },
+        outputs: spies
+      });
       const combobox = locator.getByRole('combobox');
       await combobox.fill('Relazione');
 
@@ -446,36 +460,32 @@ describe(Searchbar, () => {
     });
 
     it('synchronizes the query with the form signal both ways', async () => {
-      const { fixture, locator, componentClassInstance: host } = await render(FieldFormHost);
+      const { locator } = await render(FieldFormHost);
       const searchbox = locator.getByRole('searchbox', { name: /Cerca/ });
 
       await searchbox.fill('Pensione');
-      await fixture.whenStable();
-      expect(host.form.query().value()).toBe('Pensione');
+      await expect.element(locator.getByTestId('form-value')).toHaveTextContent('Pensione');
 
-      host.form.query().value.set('Riforma');
-      await fixture.whenStable();
+      await locator.getByTestId('set-form-value').click();
       await expect.element(searchbox).toHaveValue('Riforma');
     });
 
     it('marks the field touched when the searchbar loses the focus via Tab', async () => {
-      const { fixture, locator, componentClassInstance: host } = await render(FieldFormHost);
+      const { locator } = await render(FieldFormHost);
       const searchbox = locator.getByRole('searchbox', { name: /Cerca/ });
       await searchbox.click();
 
       await tabOut(locator.getByTestId('outside'));
-      await fixture.whenStable();
 
-      expect(host.form.query().touched()).toBeTruthy();
+      await expect.element(locator.getByTestId('form-touched')).toHaveTextContent('true');
     });
 
     it('shows the validation errors in the field', async () => {
-      const { fixture, locator } = await render(FieldFormHost);
+      const { locator } = await render(FieldFormHost);
       const searchbox = locator.getByRole('searchbox', { name: /Cerca/ });
       await searchbox.click();
 
       await tabOut(locator.getByTestId('outside'));
-      await fixture.whenStable();
 
       await expect.element(locator.getByRole('alert')).toHaveTextContent('Campo obbligatorio');
     });

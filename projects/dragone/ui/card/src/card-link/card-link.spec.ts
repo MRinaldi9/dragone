@@ -32,37 +32,43 @@ class TestHostStretchedLink {}
 class TestHostLabelledbyLink {}
 
 describe(CardLink, () => {
-  it('must render a native anchor with the given href', async () => {
+  it('renders a native anchor with the given href', async () => {
     const { locator } = await render(TestHostCardLink);
     const link = locator.getByRole('link', { name: 'Read more' });
+
     await expect.element(link).toBeVisible();
     await expect.element(link).toHaveAttribute('href', '/target');
   });
 
-  it('must default rel to noopener noreferrer when the consumer sets none', async () => {
+  it('defaults rel to noopener noreferrer when the consumer sets none', async () => {
     const { locator } = await render(TestHostCardLink);
-    const link = locator.getByRole('link', { name: 'Read more' });
-    await expect.element(link).toHaveAttribute('rel', 'noopener noreferrer');
+
+    await expect
+      .element(locator.getByRole('link', { name: 'Read more' }))
+      .toHaveAttribute('rel', 'noopener noreferrer');
   });
 
-  it('must leave a consumer-written rel untouched', async () => {
+  it('leaves a consumer-written rel untouched', async () => {
     const { locator } = await render(TestHostExplicitRel);
     const link = locator.getByRole('link', { name: 'Read more' });
+
     await expect.element(link).toHaveAttribute('target', '_blank');
     await expect.element(link).toHaveAttribute('rel', 'author');
   });
 
-  it('must expose the aria-label as the accessible name when empty', async () => {
+  it('exposes the aria-label as the accessible name when empty', async () => {
     const { locator } = await render(TestHostStretchedLink);
     const link = locator.getByRole('link', { name: 'Apri il dettaglio della card' });
+
     await expect.element(link).toBeVisible();
     await expect.element(link).toHaveAttribute('href', '/detail');
   });
 
-  it('must support an aria-labelledby reference to the card title', async () => {
+  it('supports an aria-labelledby reference to the card title', async () => {
     const { locator } = await render(TestHostLabelledbyLink);
-    const links = locator.getByRole('link');
-    await expect.element(links.nth(1)).toHaveAttribute('aria-labelledby', 'card-title-id');
-    await expect.element(links.nth(1)).toHaveAttribute('href', '/detail');
+    const link = locator.getByRole('link').nth(1);
+
+    await expect.element(link).toHaveAttribute('aria-labelledby', 'card-title-id');
+    await expect.element(link).toHaveAttribute('href', '/detail');
   });
 });
