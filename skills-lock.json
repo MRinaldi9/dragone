@@ -1,15 +1,24 @@
 {
   "skills": {
     "accessibility": {
-      "computedHash": "37d4d253f2013656204061d60c118ff574de71ee2ef7724c05ea9b1df707b3cc",
+      "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+      "computedHash": "c668809f5df57feb87cc06f1bc37fb340d1d92e26bacb6edbeab9258d22e76a5",
       "skillPath": "skills/accessibility/SKILL.md",
       "source": "addyosmani/web-quality-skills",
       "sourceType": "github"
     },
     "angular-developer": {
-      "computedHash": "c206130abe3b0948415471f8b70141cfabb26856be9463d6ebfb800a46cedf62",
+      "commit": "f78f1bb33185bb5a76035ce1b45be626d90188fb",
+      "computedHash": "66c997bf604f471bc99a1c2fdf47b4ec180d612114d9c33bb63eedfbb772327c",
       "skillPath": "angular-developer/SKILL.md",
       "source": "angular/skills",
+      "sourceType": "github"
+    },
+    "angular-testing": {
+      "commit": "528edfba43cfec8d874547ac1161560925555e01",
+      "computedHash": "8834f1fa15778161449cbc8920e75ac660625968ff635d3c4c4b1b6ca508bc04",
+      "skillPath": "skills/angular-testing/SKILL.md",
+      "source": "marmicode/skills",
       "sourceType": "github"
     },
     "component-docs": {

@@ -47,7 +47,8 @@ export default defineConfig({
     'angular.json',
     'projects/**/*.json',
     'tsconfig.node.json',
-    '.agents/*'
+    '.agents/*',
+    '.claude/*'
   ],
   jsdoc: true,
   printWidth: 100,

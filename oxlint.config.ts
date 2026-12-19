@@ -13,7 +13,15 @@ export default defineConfig({
     node: true,
     'shared-node-browser': true
   },
-  ignorePatterns: ['scripts/**', '**/dist', '**/out-tsc', '**/node_modules', '**/coverage'],
+  ignorePatterns: [
+    'scripts/**',
+    '**/dist',
+    '**/out-tsc',
+    '**/node_modules',
+    '**/coverage',
+    '.agents/**',
+    '.claude/**'
+  ],
   overrides: [
     {
       files: ['**/*.ts', '**/*.cts', '**/*.mts', '**/*.js', '**/*.cjs', '**/*.mjs'],
