@@ -1,0 +1,74 @@
+/* Flat :host selectors per ADR-0008 (no nesting under :host). */
+:host {
+  display: block;
+  box-sizing: border-box;
+  background-color: var(--drgn-filter-surface-subtle);
+}
+
+:host[data-surface='base'] {
+  background-color: var(--drgn-filter-surface-base);
+}
+
+/* The collapsible content owns the collapse: it clips the body while the height animates. */
+[ngpCollapsibleContent] {
+  --drgn-runtime-filter-panel-height: var(--ngp-collapsible-content-height);
+
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* Collapsed end-state: data-closed persists, while a running enter/exit animation overrides it. */
+[ngpCollapsibleContent][data-closed] {
+  height: 0;
+}
+
+/* Once the exit animation is over the closed content leaves the accessibility tree too. */
+[ngpCollapsibleContent][data-closed]:not([data-exit]) {
+  display: none;
+}
+
+[ngpCollapsibleContent][data-enter] {
+  animation: drgn-filter-panel-slide-down var(--drgn-motion-duration-medium)
+    var(--drgn-motion-easing-exit) forwards;
+}
+
+[ngpCollapsibleContent][data-exit] {
+  animation: drgn-filter-panel-slide-up var(--drgn-motion-duration-medium)
+    var(--drgn-motion-easing-exit) forwards;
+}
+
+@keyframes drgn-filter-panel-slide-down {
+  from {
+    height: 0;
+  }
+
+  to {
+    height: var(--drgn-runtime-filter-panel-height);
+  }
+}
+
+@keyframes drgn-filter-panel-slide-up {
+  from {
+    height: var(--drgn-runtime-filter-panel-height);
+  }
+
+  to {
+    height: 0;
+  }
+}
+
+.filter-panel-body {
+  display: grid;
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: var(--drgn-filter-panel-padding-block);
+  box-sizing: border-box;
+  overflow-x: hidden;
+  border-block-start: 1px solid var(--drgn-filter-divider-color);
+  padding-block: var(--drgn-filter-panel-padding-block);
+  padding-inline: var(--drgn-filter-panel-desktop-padding-inline);
+}
+
+:host[data-layout='mobile'] .filter-panel-body {
+  padding-inline: var(--drgn-filter-panel-mobile-padding-inline);
+}

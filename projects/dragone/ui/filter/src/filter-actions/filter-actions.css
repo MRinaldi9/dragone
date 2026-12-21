@@ -1,0 +1,17 @@
+/* Flat :host selectors per ADR-0008 (no nesting under :host). */
+:host {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--drgn-filter-actions-desktop-gap);
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  padding-block: var(--drgn-filter-actions-padding-block-start)
+    var(--drgn-filter-actions-padding-block-end);
+}
+
+:host[data-layout='mobile'] {
+  gap: var(--drgn-filter-actions-mobile-gap);
+  padding-block: var(--drgn-filter-actions-mobile-padding-block);
+}

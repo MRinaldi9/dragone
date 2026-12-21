@@ -1,0 +1,66 @@
+:host {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--drgn-filter-section-title-gap);
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  color: var(--drgn-filter-title-color);
+  font-size: var(--drgn-filter-section-title-font-size);
+  line-height: var(--drgn-filter-section-title-line-height);
+}
+
+.filter-section-title-text {
+  margin: 0;
+  font-weight: 700;
+}
+
+.filter-section-info-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  /* 24px hit area for the 16px icon (WCAG 2.5.8 Target Size, Minimum). */
+  inline-size: 24px;
+  block-size: 24px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: transparent;
+  color: var(--drgn-color-interactive-primary-default);
+  cursor: pointer;
+}
+
+.filter-section-info-trigger:focus-visible {
+  outline: 2px solid var(--drgn-color-interactive-primary-default);
+  outline-offset: 2px;
+}
+
+.filter-section-popover {
+  position: absolute;
+  z-index: calc(var(--drgn-filter-overlay-z-index) + 1);
+  display: flex;
+  flex-direction: column;
+  gap: var(--drgn-filter-section-title-gap);
+  box-sizing: border-box;
+  max-inline-size: var(--drgn-filter-popover-max-inline-size);
+  padding: var(--drgn-filter-popover-padding);
+  border-radius: var(--drgn-filter-popover-radius);
+  background-color: var(--drgn-color-surface-secondary-strong);
+  color: var(--drgn-color-text-inverse);
+}
+
+/* Hold the popover hidden until floating-ui has computed its placement to avoid a flash at the static flow position. */
+.filter-section-popover:not([data-placement]) {
+  visibility: hidden;
+}
+
+.filter-section-popover-title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.filter-section-popover-description {
+  margin: 0;
+}

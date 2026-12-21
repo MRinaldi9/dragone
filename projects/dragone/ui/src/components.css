@@ -156,6 +156,44 @@
   --drgn-shadow-dialog-small: var(--elevation-elevation-03);
   --drgn-shadow-dialog-large: var(--elevation-elevation-04);
 
+  /* Filter — the four Sirio filter topologies (panel, drawer, sidebar, summary) and the three
+     building blocks they compose (actions, section title, chip group) share one surface, title and
+     divider pair; the drawer and sidebar carry their own geometry from the Sirio "Filtri" frames
+     (935px desktop / full-viewport mobile drawer, 272px sidebar). */
+  --drgn-filter-surface-subtle: var(--color-alias-background-color-primary-light-40);
+  --drgn-filter-surface-base: var(--color-alias-background-color-primary-light-0);
+  --drgn-filter-title-color: var(--color-alias-text-color-secondary-dark-100);
+  --drgn-filter-divider-color: var(--color-alias-background-color-primary-light-50);
+  --drgn-filter-overlay-background: var(--color-alias-overlay-15-secondary-100);
+  --drgn-filter-overlay-z-index: 1000;
+  --drgn-filter-drawer-shadow: var(--elevation-elevation-01);
+  --drgn-filter-drawer-desktop-inline-size: 935px;
+  --drgn-filter-drawer-mobile-inline-size: 100%;
+  --drgn-filter-drawer-padding-block: 24px;
+  --drgn-filter-drawer-desktop-padding-inline: 32px;
+  --drgn-filter-drawer-mobile-padding-inline: 16px;
+  --drgn-filter-panel-desktop-padding-inline: 24px;
+  --drgn-filter-panel-mobile-padding-inline: 8px;
+  --drgn-filter-panel-padding-block: 16px;
+  --drgn-filter-sidebar-inline-size: 272px;
+  --drgn-filter-sidebar-padding-inline: 16px;
+  --drgn-filter-sidebar-header-padding-block: 22px;
+  --drgn-filter-summary-desktop-padding: 32px;
+  --drgn-filter-summary-mobile-padding-block: 24px;
+  --drgn-filter-summary-mobile-padding-inline: 16px;
+  --drgn-filter-summary-gap: 16px;
+  --drgn-filter-actions-desktop-gap: 24px;
+  --drgn-filter-actions-mobile-gap: 16px;
+  --drgn-filter-actions-padding-block-start: 24px;
+  --drgn-filter-actions-padding-block-end: 32px;
+  --drgn-filter-actions-mobile-padding-block: 24px;
+  --drgn-filter-section-title-font-size: var(--typography-alias-p-lg-size-05);
+  --drgn-filter-section-title-line-height: var(--typography-alias-p-lg-line-height-05);
+  --drgn-filter-section-title-gap: 8px;
+  --drgn-filter-popover-max-inline-size: 280px;
+  --drgn-filter-popover-padding: 16px;
+  --drgn-filter-popover-radius: 8px;
+
   /* Pagination — geometry and states from the Sirio Figma "Paginazione" page. A page tile fills
      #00368F on hover and #00173D while pressed or as the current page; its focus state is the
      spec's 1px interactive border plus a 3px glow. The full bar is the spec's 74px board on the

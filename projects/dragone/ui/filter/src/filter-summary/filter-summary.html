@@ -1,0 +1,30 @@
+<p class="filter-summary-status" role="status" drgnTestId="filter-summary-status">
+  {{ statusLabel() }}
+</p>
+<ul
+  class="filter-summary-list"
+  role="list"
+  drgnTestId="filter-summary-list"
+  [attr.hidden]="isEmpty() ? '' : null"
+>
+  @for (item of items(); track item.id) {
+    <li class="filter-summary-item">
+      @if (item.icon; as icon) {
+        <drgn-chip-input
+          [label]="item.label"
+          [icon]="icon"
+          [disabled]="!!item.disabled"
+          [removeAriaLabel]="removeAriaLabelOf(item)"
+          (remove)="itemRemove.emit(item)"
+        />
+      } @else {
+        <drgn-chip-input
+          [label]="item.label"
+          [disabled]="!!item.disabled"
+          [removeAriaLabel]="removeAriaLabelOf(item)"
+          (remove)="itemRemove.emit(item)"
+        />
+      }
+    </li>
+  }
+</ul>

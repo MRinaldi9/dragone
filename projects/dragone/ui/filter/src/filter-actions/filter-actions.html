@@ -1,0 +1,20 @@
+<button
+  drgnButton
+  type="button"
+  semantic="secondary"
+  drgnTestId="filter-actions-reset"
+  [disabled]="resetDisabled()"
+  (click)="resetFilters.emit()"
+>
+  {{ resetLabel() }}
+</button>
+<button
+  drgnButton
+  type="button"
+  semantic="primary"
+  drgnTestId="filter-actions-apply"
+  [disabled]="applyDisabled()"
+  (click)="apply.emit()"
+>
+  {{ applyLabel() }}
+</button>

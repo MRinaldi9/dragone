@@ -13,6 +13,7 @@
     "./dropdown": "./dropdown/public-api.ts",
     "./field": "./field/public-api.ts",
     "./file-upload": "./file-upload/public-api.ts",
+    "./filter": "./filter/public-api.ts",
     "./input": "./input/public-api.ts",
     "./loader": "./loader/public-api.ts",
     "./pagination": "./pagination/public-api.ts",

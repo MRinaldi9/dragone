@@ -2,8 +2,10 @@
 :host {
   cursor: pointer;
   display: inline-flex;
+  flex-shrink: 0;
   align-items: baseline;
   gap: 0;
+  white-space: nowrap;
   padding: 0.5rem 1rem;
   border-radius: 100px;
   border: 2px solid var(--drgn-color-interactive-primary-default);

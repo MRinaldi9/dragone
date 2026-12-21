@@ -1,0 +1,22 @@
+<ng-template #body><ng-content /></ng-template>
+<div class="filter-sidebar-inline" drgnTestId="filter-sidebar-inline">
+  <p class="drgn-label-md-700 filter-sidebar-title" drgnTestId="filter-sidebar-title">
+    {{ title() }}
+  </p>
+  <div class="filter-sidebar-body" drgnTestId="filter-sidebar-body">
+    @if (isDesktop()) {
+      <ng-container [ngTemplateOutlet]="body" />
+    }
+  </div>
+</div>
+@if (!isDesktop()) {
+  <drgn-filter-drawer
+    [title]="title()"
+    [closeButtonLabel]="closeButtonLabel()"
+    [layout]="currentLayout()"
+    [theme]="themeState().resolvedTheme() ?? undefined"
+    [(open)]="mobileOpen"
+  >
+    <ng-container [ngTemplateOutlet]="body" />
+  </drgn-filter-drawer>
+}
