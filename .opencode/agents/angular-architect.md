@@ -6,7 +6,7 @@ description: >-
   delegates the TDD routing loop by reference to dragone-router. Trigger on: create/modify/refactor/fix
   a Component, token, selector, public-api, stories, tests, Primitive, Sirio, ADR, docs.
 mode: primary
-model: opencode-go/gemini-4-argon#high
+model: opencode-go/minimax-m4#max
 color: '#2563eb'
 permissions:
   - action: '*'
