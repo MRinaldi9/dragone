@@ -1,0 +1,117 @@
+/* Flat :host selectors per ADR-0008 (no nesting under :host). */
+
+/* Scrim of the drawer: the Sirio overlay alias, with the drawer panel on the trailing edge. */
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: var(--drgn-filter-overlay-z-index);
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  background-color: var(--drgn-filter-overlay-background);
+}
+
+/*
+ * The panel is a clipped, padding-free column: the header and the footer keep their own padding and
+ * stay put while only the body scrolls.
+ */
+.filter-drawer-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  block-size: 100%;
+  inline-size: var(--drgn-filter-drawer-desktop-inline-size);
+  max-inline-size: 100%;
+  overflow: hidden;
+  padding: 0;
+  background-color: var(--drgn-filter-surface-base);
+  box-shadow: var(--drgn-filter-drawer-shadow);
+  transform: translateX(0);
+  animation: drgn-filter-drawer-slide-in var(--drgn-motion-duration-medium)
+    var(--drgn-motion-easing-exit);
+}
+
+/* The drawer slides in from the trailing edge and back out with the exit easing. */
+.filter-drawer-panel[data-enter] {
+  animation: drgn-filter-drawer-slide-in var(--drgn-motion-duration-medium)
+    var(--drgn-motion-easing-exit) forwards;
+}
+
+.filter-drawer-panel[data-exit] {
+  animation: drgn-filter-drawer-slide-out var(--drgn-motion-duration-medium)
+    var(--drgn-motion-easing-exit) forwards;
+}
+
+@keyframes drgn-filter-drawer-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes drgn-filter-drawer-slide-out {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(100%);
+  }
+}
+
+:host[data-layout='mobile'] .filter-drawer-panel {
+  block-size: 100%;
+  inline-size: var(--drgn-filter-drawer-mobile-inline-size);
+}
+
+.filter-drawer-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--drgn-filter-summary-gap);
+  box-sizing: border-box;
+  border-block-end: 1px solid var(--drgn-filter-divider-color);
+  padding-block: var(--drgn-filter-drawer-padding-block);
+  padding-inline: var(--drgn-filter-drawer-desktop-padding-inline);
+}
+
+.filter-drawer-title {
+  margin: 0;
+  color: var(--drgn-filter-title-color);
+}
+
+.filter-drawer-close {
+  flex-shrink: 0;
+}
+
+.filter-drawer-body {
+  display: grid;
+  flex: 1 1 auto;
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: var(--drgn-filter-summary-gap);
+  box-sizing: border-box;
+  min-block-size: 0;
+  overflow: hidden auto;
+  padding-block: var(--drgn-filter-drawer-padding-block);
+  padding-inline: var(--drgn-filter-drawer-desktop-padding-inline);
+}
+
+.filter-drawer-footer {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  margin-block-start: auto;
+  padding-inline: var(--drgn-filter-drawer-desktop-padding-inline);
+  box-shadow: var(--drgn-filter-drawer-shadow);
+}
+
+:host[data-layout='mobile'] .filter-drawer-header,
+:host[data-layout='mobile'] .filter-drawer-body,
+:host[data-layout='mobile'] .filter-drawer-footer {
+  padding-inline: var(--drgn-filter-drawer-mobile-padding-inline);
+}

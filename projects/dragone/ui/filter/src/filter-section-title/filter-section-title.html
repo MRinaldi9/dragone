@@ -1,0 +1,32 @@
+<span class="filter-section-title-text" drgnTestId="filter-section-title-text">
+  {{ title() }}
+</span>
+@if (hasPopover()) {
+  <button
+    type="button"
+    class="filter-section-info-trigger"
+    drgnTestId="filter-section-info-trigger"
+    ngpPopoverTriggerPlacement="bottom-start"
+    [attr.aria-label]="infoButtonLabel()"
+    [ngpPopoverTrigger]="popover"
+  >
+    <ng-icon size="16" name="faSolidCircleInfo" />
+  </button>
+  <ng-template #popover>
+    <div class="filter-section-popover" drgnTestId="filter-section-popover" ngpPopover>
+      @if (popoverTitle(); as heading) {
+        <p class="filter-section-popover-title" drgnTestId="filter-section-popover-title">
+          {{ heading }}
+        </p>
+      }
+      @if (popoverDescription(); as description) {
+        <p
+          class="filter-section-popover-description"
+          drgnTestId="filter-section-popover-description"
+        >
+          {{ description }}
+        </p>
+      }
+    </div>
+  </ng-template>
+}

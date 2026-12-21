@@ -1,0 +1,33 @@
+/* Flat :host selectors per ADR-0008 (no nesting under :host). */
+:host {
+  display: block;
+  box-sizing: border-box;
+}
+
+.filter-sidebar-inline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--drgn-filter-summary-gap);
+  box-sizing: border-box;
+  inline-size: var(--drgn-filter-sidebar-inline-size);
+  padding-inline: var(--drgn-filter-sidebar-padding-inline);
+  background-color: var(--drgn-filter-surface-subtle);
+}
+
+:host[data-layout='mobile'] .filter-sidebar-inline {
+  display: none;
+}
+
+.filter-sidebar-title {
+  margin: 0;
+  padding-block: var(--drgn-filter-sidebar-header-padding-block);
+  border-block-end: 1px solid var(--drgn-filter-divider-color);
+  color: var(--drgn-filter-title-color);
+}
+
+.filter-sidebar-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--drgn-filter-summary-gap);
+  padding-block-end: var(--drgn-filter-sidebar-padding-inline);
+}

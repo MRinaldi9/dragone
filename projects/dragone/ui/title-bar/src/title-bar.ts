@@ -24,6 +24,13 @@ export interface TitleBarActionItem {
   iconOnly?: boolean;
   /** Whether the action is disabled. */
   disabled?: boolean;
+  /**
+   * Whether the action controls an expandable region; renders `aria-expanded` and, when open,
+   * `data-open` on the inline button.
+   */
+  expanded?: boolean;
+  /** The id of the region the action controls; rendered as `aria-controls` on the inline button. */
+  controls?: string;
   /** Optional callback invoked when the action is triggered. */
   onClick?: () => void;
 }

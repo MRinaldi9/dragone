@@ -1,0 +1,32 @@
+<div
+  class="filter-drawer-panel"
+  ngpDialog
+  drgnTestId="filter-drawer-panel"
+  [attr.data-theme]="themeState().resolvedTheme()"
+>
+  <div class="filter-drawer-header" drgnTestId="filter-drawer-header">
+    <h2 class="drgn-h4-md filter-drawer-title" ngpDialogTitle drgnTestId="filter-drawer-title">
+      {{ title() }}
+    </h2>
+    <button
+      drgnButton
+      type="button"
+      class="filter-drawer-close"
+      semantic="ghost"
+      iconOnly
+      drgnTestId="filter-drawer-close"
+      [attr.aria-label]="closeButtonLabel()"
+      (click)="close()"
+    >
+      <ng-icon size="16" name="faSolidXmark" />
+    </button>
+  </div>
+  <div class="filter-drawer-body" drgnTestId="filter-drawer-body">
+    <ng-content />
+  </div>
+  <div class="filter-drawer-footer" drgnTestId="filter-drawer-footer">
+    @if (actions(); as actionsTemplate) {
+      <ng-container [ngTemplateOutlet]="actionsTemplate" />
+    }
+  </div>
+</div>
