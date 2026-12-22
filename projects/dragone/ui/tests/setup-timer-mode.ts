@@ -10,7 +10,7 @@ export const setUpFastForward = (): void => {
 };
 
 export const setUpManualForward = (): void => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ shouldAdvanceTime: false }).setTimerTickMode('manual');
   onTestFinished(() => {
     vi.useRealTimers();
   });

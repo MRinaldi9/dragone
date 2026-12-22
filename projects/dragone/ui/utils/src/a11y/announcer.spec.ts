@@ -104,12 +104,16 @@ describe(Announcer, () => {
     setUpManualForward();
     const { getByTestId, liveAnnouncer } = await mountAnnouncer([provideAnnouncementDelay(100)]);
 
-    await getByTestId('announce-sequence').click();
+    // A native click triggers the sequence without a pending locator action, so the runner
+    // cannot advance the fake clock by the action's real duration.
+    (getByTestId('announce-sequence').element() as HTMLElement).click();
 
     await vi.advanceTimersByTimeAsync(99);
+
     expect(liveAnnouncer.messages).toEqual(['first']);
 
     await vi.advanceTimersByTimeAsync(1);
+
     expect(liveAnnouncer.messages).toEqual(['first', 'second']);
   });
 
