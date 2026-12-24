@@ -3,7 +3,7 @@ import { disabled, form, FormField, hidden, readonly } from '@angular/forms/sign
 import { render } from '@wismaz/vitest-browser-angular';
 import { cdp, userEvent, type Locator } from 'vitest/browser';
 
-import { Field } from '@dragone/ui/field';
+import { FormItem } from '@dragone/ui/form-item';
 
 import { Slider } from './slider';
 
@@ -57,11 +57,11 @@ class SliderTouchHost {
 }
 
 @Component({
-  imports: [Field, FormField, Slider],
+  imports: [FormItem, FormField, Slider],
   template: `
-    <drgn-field label="Volume" description="Scegli un valore">
+    <drgn-form-item label="Volume" description="Scegli un valore">
       <drgn-slider data-testid="slider" [formField]="form.volume" [min]="min()" [max]="max()" />
-    </drgn-field>
+    </drgn-form-item>
     <span data-testid="form-value">{{ form.volume().value() }}</span>
     <span data-testid="form-touched">{{ form.volume().touched() }}</span>
     <button data-testid="set-form-value" (click)="form.volume().value.set(30)">30</button>
@@ -619,7 +619,7 @@ describe(Slider, () => {
     });
   });
 
-  describe('<drgn-field> & Signal Forms integration', () => {
+  describe('<drgn-form-item> & Signal Forms integration', () => {
     it('associates the thumb and the spinbutton with the field label and description', async () => {
       const { locator } = await mountFieldFormHost();
 

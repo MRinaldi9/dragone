@@ -29,7 +29,8 @@ import { injectElementRef, TestId } from '@dragone/ui/utils';
  * A single-value range control composed with the `NgpSlider` primitive: a track, a range, a
  * focusable thumb and a lateral spinbutton with stepper triggers.
  *
- * Use it standalone or inside a `drgn-field` to inherit the field label, description and errors.
+ * Use it standalone or inside a `drgn-form-item` to inherit the form item label, description and
+ * errors.
  */
 @Component({
   selector: 'drgn-slider',

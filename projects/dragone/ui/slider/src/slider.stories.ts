@@ -3,7 +3,7 @@ import { form, FormField } from '@angular/forms/signals';
 import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
-import { Field } from '@dragone/ui/field';
+import { FormItem } from '@dragone/ui/form-item';
 
 import preview from '../../../../../.storybook/preview';
 import { Slider } from './slider';
@@ -129,7 +129,7 @@ const meta = preview.type<{ args: SliderArgs }>().meta({
     valueChange: fn(),
     touch: fn()
   },
-  decorators: [moduleMetadata({ imports: [Slider, Field, FormField, SliderStoryForm] })],
+  decorators: [moduleMetadata({ imports: [Slider, FormItem, FormField, SliderStoryForm] })],
   render: args => ({
     props: args,
     template: `<drgn-slider ${argsToTemplate(args, { exclude: ['darkMode'] })} />`
@@ -423,14 +423,14 @@ export const FocusAndTouch = meta.story({
 });
 
 /**
- * Slider dentro un drgn-field: label e descrizione guidano i nomi accessibili e il valore
+ * Slider dentro un drgn-form-item: label e descrizione guidano i nomi accessibili e il valore
  * sincronizzato col form.
  */
 export const WithField = meta.story({
   render: args => ({
     props: args,
     template: `
-      <drgn-field
+      <drgn-form-item
         #sliderForm="sliderForm"
         drgnSliderStoryForm
         label="Volume"
@@ -440,7 +440,7 @@ export const WithField = meta.story({
           ${argsToTemplate(args, { exclude: ['darkMode', 'value'] })}
           [formField]="sliderForm.volume"
         />
-      </drgn-field>
+      </drgn-form-item>
       <span data-testid="form-value">{{ sliderForm.volume().value() }}</span>
     `
   }),
