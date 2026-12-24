@@ -1,0 +1,92 @@
+:host {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+:host([hidden]) {
+  display: none;
+}
+
+.form-item-container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--drgn-form-item-gap);
+  inline-size: 100%;
+  min-inline-size: 0;
+  margin-block-end: var(--drgn-form-item-margin-block-end);
+}
+
+.control {
+  min-inline-size: 0;
+}
+
+:host([data-control-layout='horizontal']) .form-item-container {
+  flex-direction: row;
+  align-items: center;
+  column-gap: var(--drgn-form-item-gap-horizontal);
+}
+
+:host([data-control-layout='horizontal']) .control {
+  flex: 1;
+}
+
+.label {
+  color: var(--drgn-form-item-label-color);
+}
+
+:host([data-disabled]) .label {
+  color: var(--drgn-form-item-label-color-disabled);
+}
+
+.required {
+  color: var(--drgn-form-item-required-color);
+}
+
+.description {
+  color: var(--drgn-form-item-description-color);
+}
+
+:host([data-disabled]) .description {
+  color: var(--drgn-form-item-description-color-disabled);
+}
+
+:host([data-pending]) {
+  cursor: progress;
+}
+
+.errors {
+  display: flex;
+  flex-direction: column;
+  gap: var(--drgn-form-item-gap);
+}
+
+.error-message {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  color: var(--drgn-form-item-error-color);
+}
+
+.error-leave {
+  animation: error-out var(--drgn-motion-duration-short) var(--drgn-motion-easing-exit) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .error-leave {
+    animation: none;
+  }
+}
+
+@keyframes error-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}

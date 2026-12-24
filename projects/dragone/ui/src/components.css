@@ -156,6 +156,17 @@
   --drgn-shadow-dialog-small: var(--elevation-elevation-03);
   --drgn-shadow-dialog-large: var(--elevation-elevation-04);
 
+  /* Form Item */
+  --drgn-form-item-gap: 4px;
+  --drgn-form-item-gap-horizontal: 16px;
+  --drgn-form-item-margin-block-end: 4px;
+  --drgn-form-item-label-color: var(--color-specific-data-entry-label-color-default);
+  --drgn-form-item-label-color-disabled: var(--color-alias-text-color-disabled);
+  --drgn-form-item-description-color: var(--color-alias-text-color-secondary-dark-100);
+  --drgn-form-item-description-color-disabled: var(--color-alias-text-color-disabled);
+  --drgn-form-item-error-color: var(--color-alias-interactive-alert-default);
+  --drgn-form-item-required-color: var(--color-alias-interactive-alert-default);
+
   /* Filter — the four Sirio filter topologies (panel, drawer, sidebar, summary) and the three
      building blocks they compose (actions, section title, chip group) share one surface, title and
      divider pair; the drawer and sidebar carry their own geometry from the Sirio "Filtri" frames

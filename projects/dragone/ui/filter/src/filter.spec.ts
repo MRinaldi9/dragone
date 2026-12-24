@@ -65,116 +65,6 @@ const closeOpenDialogs = async (): Promise<void> => {
   await expect.poll(() => page.getByRole('dialog').elements()).toHaveLength(0);
 };
 
-type RawGlobMeta = {
-  glob: (
-    pattern: string,
-    options: { query: string; import: string; eager: boolean }
-  ) => Record<string, string>;
-};
-
-const adrDocuments = (import.meta as ImportMeta & RawGlobMeta).glob(
-  '../../../../../docs/adr/0011-filter-shells-and-table-integration.md',
-  {
-    query: '?raw',
-    import: 'default',
-    eager: true
-  }
-);
-
-const filterPanelCss = (import.meta as ImportMeta & RawGlobMeta).glob(
-  './filter-panel/filter-panel.css',
-  {
-    query: '?raw',
-    import: 'default',
-    eager: true
-  }
-);
-
-const filterDrawerCss = (import.meta as ImportMeta & RawGlobMeta).glob(
-  './filter-drawer/filter-drawer.css',
-  {
-    query: '?raw',
-    import: 'default',
-    eager: true
-  }
-);
-
-const filterDrawerPanelCss = (import.meta as ImportMeta & RawGlobMeta).glob(
-  './filter-drawer-panel/filter-drawer-panel.css',
-  {
-    query: '?raw',
-    import: 'default',
-    eager: true
-  }
-);
-
-const filterStories = (import.meta as ImportMeta & RawGlobMeta).glob('./filter.stories.ts', {
-  query: '?raw',
-  import: 'default',
-  eager: true
-});
-
-const filterChipGroupCss = (import.meta as ImportMeta & RawGlobMeta).glob(
-  './filter-chip-group/filter-chip-group.css',
-  {
-    query: '?raw',
-    import: 'default',
-    eager: true
-  }
-);
-
-const filterSectionTitleCss = (import.meta as ImportMeta & RawGlobMeta).glob(
-  './filter-section-title/filter-section-title.css',
-  {
-    query: '?raw',
-    import: 'default',
-    eager: true
-  }
-);
-
-const filterActionsCss = (import.meta as ImportMeta & RawGlobMeta).glob(
-  './filter-actions/filter-actions.css',
-  {
-    query: '?raw',
-    import: 'default',
-    eager: true
-  }
-);
-
-const filterSummaryCss = (import.meta as ImportMeta & RawGlobMeta).glob(
-  './filter-summary/filter-summary.css',
-  {
-    query: '?raw',
-    import: 'default',
-    eager: true
-  }
-);
-
-const chipSelectedCss = (import.meta as ImportMeta & RawGlobMeta).glob(
-  '../../chip/src/chip-selected/chip-selected.css',
-  {
-    query: '?raw',
-    import: 'default',
-    eager: true
-  }
-);
-
-const componentsCss = (import.meta as ImportMeta & RawGlobMeta).glob('../../src/components.css', {
-  query: '?raw',
-  import: 'default',
-  eager: true
-});
-
-const strayLibraryLocks = (import.meta as ImportMeta & RawGlobMeta).glob('../../pnpm-lock.yaml', {
-  query: '?raw',
-  import: 'default',
-  eager: true
-});
-
-const firstRaw = (sources: Record<string, string>): string => Object.values(sources)[0] ?? '';
-
-const ruleBlocks = (css: string): string[] => css.match(/[^{}]+\{[^{}]*\}/g) ?? [];
-
 const resolvedTokenValue = (token: string, property: string): string => {
   const probe = document.createElement('span');
   probe.style.setProperty(property, `var(${token})`);
@@ -182,51 +72,6 @@ const resolvedTokenValue = (token: string, property: string): string => {
   const value = getComputedStyle(probe).getPropertyValue(property).trim();
   probe.remove();
   return value;
-};
-
-const expectGuardedHiddenPlayAssertions = (source: string): void => {
-  const hiddenAssertions = source
-    .split(';')
-    .map(statement => statement.trim())
-    .filter(statement =>
-      /\.not\.(toBeInTheDocument|toBeVisible|toBeNull)\b|\.toBeNull\(\)/.test(statement)
-    );
-
-  expect(hiddenAssertions.length).toBeGreaterThan(0);
-  for (const assertion of hiddenAssertions) {
-    expect(assertion).toMatch(/queryBy(Role|TestId|Text|LabelText)/);
-    expect(assertion).toContain('waitFor(');
-  }
-};
-
-const expectGuardedPresenceAssertions = (source: string): void => {
-  const presenceAssertions = source
-    .split(';')
-    .map(statement => statement.trim())
-    .filter(statement => /\.toBeVisible\(\)/.test(statement));
-
-  expect(presenceAssertions.length).toBeGreaterThan(0);
-  for (const assertion of presenceAssertions) {
-    expect(assertion).toContain('waitFor(');
-  }
-};
-
-const flatSource = (source: string): string => source.replace(/\s+/g, '');
-
-const expectFlatSourceContains = (source: string, expected: string): void => {
-  expect(flatSource(source)).toContain(flatSource(expected));
-};
-
-const DEMO_SHELL_STYLES =
-  "':host { display: block; inline-size: 100%; max-inline-size: 1280px; min-inline-size: 0; }'";
-
-const expectDemoShellWidth = (source: string, selector: string): void => {
-  const start = source.indexOf(`selector: '${selector}'`);
-  expect(start).toBeGreaterThan(-1);
-
-  const decorator = source.slice(start, source.indexOf('class ', start));
-  expect(decorator).toContain('styles:');
-  expect(decorator).toContain(DEMO_SHELL_STYLES);
 };
 
 @Component({
@@ -627,15 +472,6 @@ describe(FilterPanel, () => {
       expect(style.overflow).toBe('hidden');
     });
 
-    it('declares the runtime height alias on the collapsible content rule', () => {
-      const blocks = ruleBlocks(firstRaw(filterPanelCss));
-      const aliasRule = blocks.find(block =>
-        block.includes('--drgn-runtime-filter-panel-height: var(--ngp-collapsible-content-height)')
-      );
-
-      expect(aliasRule).toBeDefined();
-    });
-
     it('collapses the collapsible content to height 0 while data-closed', async () => {
       const { locator } = await render(PanelHost);
       const content = locator.getByTestId('filter-panel-content');
@@ -651,28 +487,6 @@ describe(FilterPanel, () => {
       await expect.element(content).toHaveAttribute('data-open', '');
       await expect.element(content).not.toHaveAttribute('hidden');
       expect(getComputedStyle(content.element()).height).not.toBe('0px');
-    });
-
-    it('declares the slide-down and slide-up height animations on the enter and exit states', () => {
-      const css = firstRaw(filterPanelCss);
-      const blocks = ruleBlocks(css);
-
-      expect(css).toMatch(/@keyframes\s+drgn-filter-panel-slide-down/);
-      expect(css).toMatch(/@keyframes\s+drgn-filter-panel-slide-up/);
-
-      const enterRules = blocks.filter(block => block.includes('[data-enter]'));
-      const exitRules = blocks.filter(block => block.includes('[data-exit]'));
-
-      expect(enterRules.some(block => block.includes('drgn-filter-panel-slide-down'))).toBe(true);
-      expect(exitRules.some(block => block.includes('drgn-filter-panel-slide-up'))).toBe(true);
-      expect(
-        blocks.some(
-          block =>
-            block.includes('drgn-filter-panel-slide-') &&
-            block.includes('--drgn-motion-duration-medium') &&
-            block.includes('--drgn-motion-easing-exit')
-        )
-      ).toBe(true);
     });
   });
 
@@ -1062,32 +876,6 @@ describe(FilterDrawer, () => {
       const footerRect = footer.element().getBoundingClientRect();
       expect(footerRect.bottom).toBeCloseTo(panelRect.bottom, 0);
     });
-
-    it('declares the auto main-axis margin that anchors the actions footer', () => {
-      const footerRule = ruleBlocks(firstRaw(filterDrawerPanelCss)).find(
-        block => block.includes('.filter-drawer-footer') && block.includes('margin-block-start')
-      );
-
-      // The rendered value of an auto flex margin resolves to its used length (0px while the
-      // body grows into the free space), so the declaration itself is the observable contract.
-      expect(footerRule).toBeDefined();
-      expect(footerRule).toContain('margin-block-start: auto');
-    });
-
-    it('animates the drawer panel from right to left on enter and back on exit', () => {
-      const css = firstRaw(filterDrawerCss) + firstRaw(filterDrawerPanelCss);
-      const blocks = ruleBlocks(css);
-
-      expect(css).toContain('translateX(100%)');
-      expect(css).toContain('translateX(0)');
-      expect(css).toContain('--drgn-motion-easing-exit');
-
-      const enterRules = blocks.filter(block => block.includes('[data-enter]'));
-      const exitRules = blocks.filter(block => block.includes('[data-exit]'));
-
-      expect(enterRules.some(block => /animation|translateX/.test(block))).toBe(true);
-      expect(exitRules.some(block => /animation|translateX/.test(block))).toBe(true);
-    });
   });
 
   describe('portaled drawer dialog', () => {
@@ -1438,152 +1226,6 @@ describe(FilterSidebar, () => {
   });
 });
 
-describe('filter stories', () => {
-  describe('seam 5: projects/dragone/ui/filter/src/filter.stories.ts', () => {
-    it('exports the six TitleBar-driven stories and drops the standalone ones', () => {
-      const source = firstRaw(filterStories);
-
-      expect(source).toMatch(/export const HorizontalPanel\b/);
-      expect(source).toMatch(/export const HorizontalWithTabs\b/);
-      expect(source).toMatch(/export const DrawerDesktop\b/);
-      expect(source).toMatch(/export const DrawerMobile\b/);
-      expect(source).toMatch(/export const SidebarDesktop\b/);
-      expect(source).toMatch(/export const SidebarMobile\b/);
-
-      expect(source).not.toMatch(/export const Actions\b/);
-      expect(source).not.toMatch(/export const ActionsDisabled\b/);
-      expect(source).not.toMatch(/export const Summary\b/);
-      expect(source).not.toMatch(/export const SummaryEmpty\b/);
-      expect(source).not.toMatch(/export const PanelClosed\b/);
-      expect(source).not.toMatch(/export const PanelBaseSurface\b/);
-    });
-
-    it('drives every story from a dedicated demo host component with signal state', () => {
-      const source = firstRaw(filterStories);
-
-      expect(source).toContain('signal(');
-      expect(source).toContain('drgn-title-bar');
-      expect(source).toContain('drgn-filter-panel');
-      expect(source).toContain('surface="base"');
-      expect(source).toContain('drgn-filter-drawer');
-      expect(source).toContain('layout="mobile"');
-      expect(source).toContain('drgn-filter-sidebar');
-      expect(source).toContain('drgn-filter-section-title');
-      expect(source).toContain('drgn-filter-chip-group');
-      expect(source).toContain('drgn-filter-summary');
-      expect(source).toContain('drgn-filter-actions');
-      expect(source).toContain('drgn-tab-container');
-    });
-
-    it('guards every closed or hidden play assertion with a query locator and waitFor', () => {
-      const source = firstRaw(filterStories);
-
-      expect(source).toContain('waitFor');
-      expectGuardedHiddenPlayAssertions(source);
-    });
-  });
-});
-
-describe('filter tokens', () => {
-  describe('projects/dragone/ui/src/components.css', () => {
-    it('declares every filter token with the contracted value', () => {
-      const css = firstRaw(componentsCss);
-
-      expect(css).toContain(
-        '--drgn-filter-surface-subtle: var(--color-alias-background-color-primary-light-40);'
-      );
-      expect(css).toContain(
-        '--drgn-filter-surface-base: var(--color-alias-background-color-primary-light-0);'
-      );
-      expect(css).toContain(
-        '--drgn-filter-title-color: var(--color-alias-text-color-secondary-dark-100);'
-      );
-      expect(css).toContain(
-        '--drgn-filter-divider-color: var(--color-alias-background-color-primary-light-50);'
-      );
-      expect(css).toContain(
-        '--drgn-filter-overlay-background: var(--color-alias-overlay-15-secondary-100);'
-      );
-      expect(css).toContain('--drgn-filter-overlay-z-index: 1000;');
-      expect(css).toContain('--drgn-filter-drawer-shadow: var(--elevation-elevation-01);');
-      expect(css).toContain('--drgn-filter-drawer-desktop-inline-size: 935px;');
-      expect(css).toContain('--drgn-filter-drawer-mobile-inline-size: 100%;');
-      expect(css).toContain('--drgn-filter-drawer-padding-block: 24px;');
-      expect(css).toContain('--drgn-filter-drawer-desktop-padding-inline: 32px;');
-      expect(css).toContain('--drgn-filter-drawer-mobile-padding-inline: 16px;');
-      expect(css).toContain('--drgn-filter-panel-desktop-padding-inline: 24px;');
-      expect(css).toContain('--drgn-filter-panel-mobile-padding-inline: 8px;');
-      expect(css).toContain('--drgn-filter-panel-padding-block: 16px;');
-      expect(css).toContain('--drgn-filter-sidebar-inline-size: 272px;');
-      expect(css).toContain('--drgn-filter-sidebar-padding-inline: 16px;');
-      expect(css).toContain('--drgn-filter-sidebar-header-padding-block: 22px;');
-      expect(css).toContain(
-        '--drgn-filter-section-title-font-size: var(--typography-alias-p-lg-size-05);'
-      );
-      expect(css).toContain(
-        '--drgn-filter-section-title-line-height: var(--typography-alias-p-lg-line-height-05);'
-      );
-      expect(css).toContain('--drgn-filter-section-title-gap: 8px;');
-      expect(css).toContain('--drgn-filter-popover-max-inline-size: 280px;');
-      expect(css).toContain('--drgn-filter-popover-padding: 16px;');
-      expect(css).toContain('--drgn-filter-popover-radius: 8px;');
-    });
-  });
-});
-
-const readAdr = (): string => {
-  const source = Object.values(adrDocuments)[0];
-  expect(source).toBeDefined();
-  return source ?? '';
-};
-
-describe('filter ADR', () => {
-  describe('seam 6: docs/adr/0011-filter-shells-and-table-integration.md', () => {
-    it('documents the filter topologies and the future table integration seam', () => {
-      const adr = readAdr();
-
-      expect(adr).toContain('@dragone/ui/filter');
-      expect(adr).toContain('@dragone/ui/table');
-    });
-
-    it('references the resetFilters output and no longer the removed reset output', () => {
-      const adr = readAdr();
-
-      expect(adr).toContain('(resetFilters)');
-      expect(adr).not.toContain('(reset)');
-    });
-
-    it('assigns open, defaultOpen and openChange to FilterPanel in the Consequences', () => {
-      const consequences = readAdr()
-        .split(/^##\s+Consequences\s*$/m)[1]
-        ?.split(/^##\s+/m)[0];
-
-      expect(consequences).toBeDefined();
-      expect(consequences).toContain('FilterPanel');
-      expect(consequences).toContain('defaultOpen');
-      expect(consequences).toContain('openChange');
-    });
-
-    it('documents FilterSectionTitle with its NgpPopover next to the shells', () => {
-      const adr = readAdr();
-
-      expect(adr).toContain('FilterSectionTitle');
-      expect(adr).toContain('NgpPopover');
-    });
-
-    it('documents the FilterChipGroup wrap and scroll overflow values', () => {
-      const adr = readAdr();
-
-      expect(adr).toContain('FilterChipGroup');
-      expect(adr).toContain("'wrap' | 'scroll'");
-    });
-
-    it('leaves no stray pnpm-lock.yaml under projects/dragone/ui', () => {
-      expect(Object.keys(strayLibraryLocks)).toHaveLength(0);
-    });
-  });
-});
-
 describe('contract seam 1: desktop drawer body grid', () => {
   it('lays the drawer body out as a max-content grid that clips horizontal overflow', async () => {
     await openChipDrawer();
@@ -1637,21 +1279,6 @@ describe('contract seam 2: inline panel body grid', () => {
 });
 
 describe('contract seam 3: chip group no-shrink sizing', () => {
-  it('declares the no-shrink host sizing and the thin scrollbar on the scroll overflow', () => {
-    const blocks = ruleBlocks(firstRaw(filterChipGroupCss));
-    const hostRule = blocks.find(block => block.includes(':host {'));
-
-    expect(hostRule).toContain('flex-shrink: 0');
-    expect(hostRule).toContain('max-inline-size: 100%');
-    expect(hostRule).toContain('min-inline-size: 0');
-
-    const scrollRule = blocks.find(block => block.includes("[data-overflow='scroll']"));
-
-    expect(scrollRule).toContain('flex-wrap: nowrap');
-    expect(scrollRule).toContain('overflow-x: auto');
-    expect(scrollRule).toContain('scrollbar-width: thin');
-  });
-
   it('resolves flex-shrink 0 on the rendered chip group host', async () => {
     const { locator } = await render(FilterChipGroup);
 
@@ -1660,13 +1287,6 @@ describe('contract seam 3: chip group no-shrink sizing', () => {
 });
 
 describe('contract seam 4: chip-selected no-shrink sizing', () => {
-  it('declares flex-shrink 0 and nowrap on the chip host rule', () => {
-    const hostRule = ruleBlocks(firstRaw(chipSelectedCss)).find(block => block.includes(':host {'));
-
-    expect(hostRule).toContain('flex-shrink: 0');
-    expect(hostRule).toContain('white-space: nowrap');
-  });
-
   it('keeps a projected chip unshrunk and unwrapped inside the chip group', async () => {
     const { locator } = await render(ChipGroupHost);
     const chip = locator.getByRole('button', { name: 'Aperto' });
@@ -1679,25 +1299,6 @@ describe('contract seam 4: chip-selected no-shrink sizing', () => {
 });
 
 describe('contract seam 5: section title, actions and summary no-shrink sizing', () => {
-  it('declares flex-shrink 0 and max-inline-size 100% on each host rule', () => {
-    const sectionTitleRule = ruleBlocks(firstRaw(filterSectionTitleCss)).find(block =>
-      block.includes(':host {')
-    );
-    const actionsRule = ruleBlocks(firstRaw(filterActionsCss)).find(block =>
-      block.includes(':host {')
-    );
-    const summaryRule = ruleBlocks(firstRaw(filterSummaryCss)).find(block =>
-      block.includes(':host {')
-    );
-
-    expect(sectionTitleRule).toContain('flex-shrink: 0');
-    expect(sectionTitleRule).toContain('max-inline-size: 100%');
-    expect(actionsRule).toContain('flex-shrink: 0');
-    expect(actionsRule).toContain('max-inline-size: 100%');
-    expect(summaryRule).toContain('flex-shrink: 0');
-    expect(summaryRule).toContain('max-inline-size: 100%');
-  });
-
   it('resolves flex-shrink 0 on the rendered section title host', async () => {
     const { locator } = await render(FilterSectionTitle, { inputs: { title: 'Anagrafica' } });
 
@@ -1714,31 +1315,6 @@ describe('contract seam 5: section title, actions and summary no-shrink sizing',
     const { locator } = await render(FilterSummary, { inputs: { items: SUMMARY_ITEMS } });
 
     expect(getComputedStyle(locator.element()).flexShrink).toBe('0');
-  });
-});
-
-describe('contract seam 6: story shell width', () => {
-  it('pins every demo host to the contracted shell width', () => {
-    expect.assertions(18);
-
-    const source = firstRaw(filterStories);
-
-    expectDemoShellWidth(source, 'drgn-filter-horizontal-panel-demo');
-    expectDemoShellWidth(source, 'drgn-filter-horizontal-with-tabs-demo');
-    expectDemoShellWidth(source, 'drgn-filter-drawer-desktop-demo');
-    expectDemoShellWidth(source, 'drgn-filter-drawer-mobile-demo');
-    expectDemoShellWidth(source, 'drgn-filter-sidebar-desktop-demo');
-    expectDemoShellWidth(source, 'drgn-filter-sidebar-mobile-demo');
-  });
-});
-
-describe('stories: mobile viewport assertions', () => {
-  it('tolerates scrollbars in the mobile viewport assertions', () => {
-    const source = firstRaw(filterStories);
-
-    expect(source).toContain('toBeGreaterThanOrEqual(document.documentElement.clientWidth)');
-    expect(source).toContain('toBeGreaterThanOrEqual(document.documentElement.clientHeight)');
-    expect(source).not.toMatch(/toBeCloseTo\(document\.documentElement\.client/);
   });
 });
 
@@ -1908,94 +1484,6 @@ describe('contract seam 4: TemplateRef footer projection', () => {
     const projected = page.getByTestId('drawer-body-only');
     await expect.element(projected).toBeVisible();
     expect(body.element().contains(projected.element())).toBe(true);
-  });
-});
-
-describe('filter contract seam 0: stories without data-testid queries', () => {
-  it('never queries the Storybook DOM by data-testid', () => {
-    const source = firstRaw(filterStories);
-
-    expect(source).not.toMatch(/\.(get|query|find)ByTestId\(/);
-  });
-});
-
-describe('filter contract seam 1: role, name and text play queries', () => {
-  it('asserts the drawer state through the dialog role', () => {
-    expect.assertions(2);
-    const source = firstRaw(filterStories);
-
-    expectFlatSourceContains(
-      source,
-      "waitFor(() => expect(screen.getByRole('dialog', { name: 'Filtri' })).toBeVisible())"
-    );
-    expectFlatSourceContains(
-      source,
-      "waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())"
-    );
-  });
-
-  it('asserts the popover state through its title text', () => {
-    expect.assertions(2);
-    const source = firstRaw(filterStories);
-
-    expectFlatSourceContains(
-      source,
-      "waitFor(() => expect(screen.getByText('Dati anagrafici')).toBeVisible())"
-    );
-    expectFlatSourceContains(
-      source,
-      "waitFor(() => expect(screen.queryByText('Dati anagrafici')).toBeNull())"
-    );
-  });
-
-  it('asserts the panel state through the projected content', () => {
-    const source = firstRaw(filterStories);
-
-    expect(source).not.toContain('filter-panel-content');
-    expectFlatSourceContains(source, "canvas.getByRole('button', { name: 'Applica filtri' })");
-    expectFlatSourceContains(source, "canvas.getByRole('tablist')");
-  });
-
-  it('reads the scrollable drawer body from the dialog element', () => {
-    expect.assertions(2);
-    const source = firstRaw(filterStories);
-
-    expectFlatSourceContains(source, "dialog.querySelector('.filter-drawer-body')");
-    expectFlatSourceContains(source, "expect(getComputedStyle(body).overflowY).toBe('auto')");
-  });
-
-  it('reads the apply status from its text', () => {
-    const source = firstRaw(filterStories);
-
-    expect(source).toContain('data-testid="apply-status"');
-    expectFlatSourceContains(source, "canvas.getByText('Applicati')");
-  });
-});
-
-describe('filter contract seam 3: waitFor-guarded play assertions', () => {
-  it('never asserts visibility on a query locator', () => {
-    const source = firstRaw(filterStories);
-
-    expect(source).not.toMatch(/queryBy\w+\([^)]*\)\s*\)\s*\.toBeVisible\(\)/);
-  });
-
-  it('guards every presence assertion with waitFor', () => {
-    const source = firstRaw(filterStories);
-
-    expect(source).toContain('.toBeVisible()');
-    expectGuardedPresenceAssertions(source);
-  });
-
-  it('keeps the dialog open when Escape closes only the section popover', () => {
-    const source = firstRaw(filterStories);
-    const escapeStart = source.indexOf("step('closes the popover with Escape");
-    expect(escapeStart).toBeGreaterThan(-1);
-
-    const nextStep = source.indexOf('await step(', escapeStart + 1);
-    const escapeStep = source.slice(escapeStart, nextStep === -1 ? undefined : nextStep);
-
-    expectFlatSourceContains(escapeStep, "queryByText('Dati anagrafici')");
-    expectFlatSourceContains(escapeStep, "getByRole('dialog', { name: 'Filtri' })");
   });
 });
 

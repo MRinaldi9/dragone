@@ -41,7 +41,7 @@ _Avoid_: Color scheme, skin, mode
 ### Forms
 
 **Form Field**:
-A composite unit (label + control + description + errors) that wraps a single Field Control. Implemented as `FormContainer`.
+A composite unit (label + control + description + errors) that wraps a single Field Control. Implemented as `FormItem`.
 _Avoid_: Form group, field wrapper, form element
 
 **Field Control**:

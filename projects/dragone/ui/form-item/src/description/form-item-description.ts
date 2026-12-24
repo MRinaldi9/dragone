@@ -2,7 +2,7 @@ import { Directive } from '@angular/core';
 import { NgpDescription } from 'ng-primitives/form-field';
 
 @Directive({
-  selector: '[drgnFieldDescription]',
+  selector: '[drgnFormItemDescription]',
   hostDirectives: [{ directive: NgpDescription, inputs: ['id'] }]
 })
-export class FieldDescription {}
+export class FormItemDescription {}

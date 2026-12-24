@@ -1,0 +1,61 @@
+<div class="form-item-container">
+  @if (hasLabel()) {
+    <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -- for is set by NgpLabel -->
+    <label
+      class="drgn-label-md-600 label"
+      drgnFormItemLabel
+      drgnTestId="form-item-label"
+      [id]="labelElementId()"
+    >
+      <ng-container
+        [ngTemplateOutlet]="labelOutletTemplate()"
+        [ngTemplateOutletContext]="{ $implicit: label() }"
+      />
+      @if (isRequired()) {
+        <span class="required" aria-hidden="true">*</span>
+      }
+    </label>
+  }
+  <div class="control" drgnTestId="form-item-control">
+    <ng-content />
+  </div>
+  @if (hasDescription()) {
+    <small
+      class="drgn-helper-text-xs-400 description"
+      drgnFormItemDescription
+      drgnTestId="form-item-description"
+      [id]="descriptionElementId()"
+    >
+      <ng-container
+        [ngTemplateOutlet]="descriptionOutletTemplate()"
+        [ngTemplateOutletContext]="{ $implicit: description() }"
+      />
+    </small>
+  }
+</div>
+@if (errors().length > 0) {
+  <div
+    #errorsContainer
+    class="errors"
+    role="alert"
+    drgnTestId="form-item-errors"
+    animate.leave="error-leave"
+    [attr.id]="errorsContainerId"
+    [attr.aria-label]="errorsLabel()"
+  >
+    @for (error of errors(); track $index) {
+      <span
+        class="error-message drgn-helper-text-xs-400"
+        drgnFormItemError
+        drgnTestId="form-item-error"
+        [validator]="error.kind"
+      >
+        <ng-container *ngTemplateOutlet="errorOutletTemplate(); context: { $implicit: error }" />
+      </span>
+    }
+  </div>
+}
+<!-- Default error rendering, used when no drgnTemplate="formItemError" is projected -->
+<ng-template #defaultError let-error>{{ error.message }}</ng-template>
+<ng-template #defaultLabel let-labelText>{{ labelText }}</ng-template>
+<ng-template #defaultDescription let-descriptionText>{{ descriptionText }}</ng-template>

@@ -4,26 +4,26 @@ import { render } from '@wismaz/vitest-browser-angular';
 
 import { Checkbox } from '@dragone/ui/checkbox';
 
-import { Field } from '../field';
-import { FieldDescription } from './field-description';
+import { FormItem } from '../form-item';
+import { FormItemDescription } from './form-item-description';
 
 @Component({
-  imports: [Checkbox, Field, FormField],
+  imports: [Checkbox, FormItem, FormField],
   template: `
-    <drgn-field label="Accept" description="Please accept">
+    <drgn-form-item label="Accept" description="Please accept">
       <drgn-checkbox [formField]="form.accepted" />
-    </drgn-field>
+    </drgn-form-item>
   `
 })
-class FieldHost {
+class FormItemHost {
   readonly form = form(signal({ accepted: false }), schema => {
     required(schema.accepted, { message: 'This field is required' });
   });
 }
 
-describe(FieldDescription, () => {
-  it('describes the control with the field description', async () => {
-    const { locator } = await render(FieldHost);
+describe(FormItemDescription, () => {
+  it('describes the control with the form item description', async () => {
+    const { locator } = await render(FormItemHost);
     const control = locator.getByRole('checkbox');
     const description = locator.getByText('Please accept');
 

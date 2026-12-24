@@ -5,18 +5,18 @@ import { userEvent, type Locator } from 'vitest/browser';
 
 import { Checkbox } from '@dragone/ui/checkbox';
 
-import { Field } from '../field';
-import { FieldError } from './field-error';
+import { FormItem } from '../form-item';
+import { FormItemError } from './form-item-error';
 
 @Component({
-  imports: [Checkbox, Field, FormField],
+  imports: [Checkbox, FormItem, FormField],
   template: `
-    <drgn-field label="Accept">
+    <drgn-form-item label="Accept">
       <drgn-checkbox [formField]="form.accepted" />
-    </drgn-field>
+    </drgn-form-item>
   `
 })
-class FieldHost {
+class FormItemHost {
   readonly form = form(signal({ accepted: false }), schema => {
     required(schema.accepted, { message: 'This field is required' });
   });
@@ -29,14 +29,16 @@ async function touchInvalid(control: Locator) {
   await userEvent.keyboard('{Tab}');
 }
 
-describe(FieldError, () => {
+describe(FormItemError, () => {
   it('associates the rendered error with the control via aria-describedby', async () => {
-    const { locator } = await render(FieldHost);
+    const { locator } = await render(FormItemHost);
     const control = locator.getByRole('checkbox');
     await touchInvalid(control);
 
     const alert = locator.getByRole('alert');
+
     await expect.element(alert).toHaveTextContent('This field is required');
+
     const error = alert.getByText('This field is required', { exact: true });
 
     await expect
