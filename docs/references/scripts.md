@@ -3,7 +3,8 @@
 Read when: before running any project command.
 
 Commands are defined in `package.json` and `angular.json`; CI runs format, lint, tests, and the
-build / package lint / Storybook job in `.github/workflows/pr-checks.yml`.
+build / package lint / Storybook job in `.github/workflows/pr-checks.yml`. Pull requests run only
+the tests affected by the change; `main` and a weekly schedule run the whole suite.
 
 | Task                      | Command                                                                  |
 | ------------------------- | ------------------------------------------------------------------------ |

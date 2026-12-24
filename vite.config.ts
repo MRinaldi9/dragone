@@ -39,6 +39,18 @@ export default defineConfig(({ mode }) => {
         reportsDirectory: '../../../coverage/dragone'
       },
       css: true,
+      // Inputs tests read at runtime that `--changed` cannot see through the import graph:
+      // the global CSS layer (imported only through CSS `@import`), the lockfile and the
+      // tsconfigs. The first three entries are Vitest's defaults, which this option replaces.
+      forceRerunTriggers: [
+        '**/package.json',
+        '**/vitest.config.*',
+        '**/vite.config.*',
+        '**/pnpm-lock.yaml',
+        '**/pnpm-workspace.yaml',
+        '**/tsconfig*.json',
+        '**/projects/dragone/ui/src/**/*.css'
+      ],
       globals: true,
       include: ['**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
       setupFiles: ['./test-setup.ts']

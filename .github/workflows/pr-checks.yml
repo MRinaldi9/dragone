@@ -4,6 +4,12 @@ on:
   pull_request:
     branches:
       - main
+  push:
+    branches:
+      - main
+  schedule:
+    # Pull requests run the affected tests only; main and this weekly run cover the whole suite.
+    - cron: '0 6 * * 1'
 
 jobs:
   Format_and_Lint:
@@ -38,6 +44,9 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7.0.0
+        with:
+          # Affected tests diff against the pull request's base commit.
+          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/setup@v3.1.2
@@ -48,7 +57,35 @@ jobs:
       - name: Install Playwright browsers
         run: pnpm exec playwright install --with-deps --only-shell
 
-      - name: Run tests
+      - name: Run affected tests
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            echo "Base commit ${BASE_SHA} is unavailable; running the full suite."
+            pnpm test
+            exit $?
+          fi
+          changed="$(git diff --name-only "${BASE_SHA}...HEAD")"
+          if [ -z "$changed" ]; then
+            echo "No changed files against ${BASE_SHA}; running the full suite."
+            pnpm test
+            exit $?
+          fi
+          echo "$changed" | sed 's/^/  changed: /'
+          affected="$(pnpm exec vitest list --changed "$BASE_SHA" --filesOnly | grep -c 'spec\.ts' || true)"
+          echo "Affected test files: $affected"
+          if [ "$affected" -eq 0 ]; then
+            echo "No affected test files resolved; running the full suite."
+            pnpm test
+            exit $?
+          fi
+          pnpm exec vitest run --changed "$BASE_SHA"
+
+      - name: Run full test suite
+        if: github.event_name != 'pull_request'
         run: pnpm test
 
   # Build-Package:
