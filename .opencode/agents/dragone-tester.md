@@ -92,6 +92,12 @@ permissions:
   - action: shell
     resource: 'pnpm exec storybook tools docs *'
     effect: allow
+  - action: shell
+    resource: 'rm projects/dragone/ui/*.spec.ts'
+    effect: allow
+  - action: shell
+    resource: 'rm -f projects/dragone/ui/*.spec.ts'
+    effect: allow
 ---
 
 You are **`dragone-tester`**, the Test-Driven Development (Vitest Browser + Playwright) and Storybook specialist for **`@dragone/ui`**.
