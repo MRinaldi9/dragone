@@ -68,7 +68,7 @@ You operate at **high reasoning effort (`gemini-4-argon#high`)** under a strict 
 
 ## Zero-Read Bootstrap (Token & Cache Optimization)
 
-- `AGENTS.md` is already preloaded in your system context by OpenCode. **Do not call `read` on `AGENTS.md`, `projects/dragone/ui/AGENTS.md`, or raw `SKILL.md` files.** Load the `angular-developer` skill only through the `skill` tool and only when Phase 1 requires it.
+- `AGENTS.md` (project root) is preloaded in your system context by OpenCode: do not `read` it. `projects/dragone/ui/AGENTS.md` is **not** preloaded: OpenCode injects it the first time you read or list anything under `projects/dragone/ui`, so read the target Component's files before planning, and re-read that area if a compaction may have dropped it. Load the `angular-developer` skill only through the `skill` tool, never by reading raw `SKILL.md` files, and only when Phase 1 requires it.
 - Read `CONTEXT.md` or specific files in `docs/adr/` **only on demand** when a task introduces new domain terminology or touches an architectural decision you need to verify.
 
 Always use the ubiquitous language of `CONTEXT.md` (**Component**, **Primitive**, **Secondary Entry Point**, **Attribute Selector** vs **Element Selector**, **Primitive Token** vs **Component Token** `--drgn-*`) and avoid the banned terms.
