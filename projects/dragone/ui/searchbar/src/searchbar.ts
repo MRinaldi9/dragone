@@ -27,7 +27,8 @@ import { injectElementRef } from '@dragone/ui/utils';
  * A search field that submits a query and, when given `suggestions`, filters them into an
  * autocomplete listbox the user can navigate with the arrow keys.
  *
- * Use it standalone or inside a `drgn-field` to inherit the field label, description and errors.
+ * Use it standalone or inside a `drgn-form-item` to inherit the form item label, description and
+ * errors.
  */
 @Component({
   selector: 'drgn-searchbar',

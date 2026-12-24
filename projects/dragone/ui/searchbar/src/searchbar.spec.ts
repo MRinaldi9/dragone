@@ -3,7 +3,7 @@ import { form, FormField, required } from '@angular/forms/signals';
 import { render } from '@wismaz/vitest-browser-angular';
 import { page, userEvent, type Locator } from 'vitest/browser';
 
-import { Field } from '@dragone/ui/field';
+import { FormItem } from '@dragone/ui/form-item';
 
 import { Searchbar } from './searchbar';
 
@@ -35,11 +35,11 @@ class SearchbarHost {
 }
 
 @Component({
-  imports: [Field, FormField, Searchbar],
+  imports: [FormItem, FormField, Searchbar],
   template: `
-    <drgn-field label="Cerca" description="Inserisci testo">
+    <drgn-form-item label="Cerca" description="Inserisci testo">
       <drgn-searchbar [formField]="form.query" />
-    </drgn-field>
+    </drgn-form-item>
     <span data-testid="form-value">{{ form.query().value() }}</span>
     <span data-testid="form-touched">{{ form.query().touched() }}</span>
     <button data-testid="set-form-value" (click)="form.query().value.set('Riforma')">
@@ -448,7 +448,7 @@ describe(Searchbar, () => {
     });
   });
 
-  describe('<drgn-field> integration', () => {
+  describe('<drgn-form-item> integration', () => {
     it('associates the input with the field label and description', async () => {
       const { locator } = await render(FieldFormHost);
       const searchbox = locator.getByRole('searchbox', { name: /Cerca/ });

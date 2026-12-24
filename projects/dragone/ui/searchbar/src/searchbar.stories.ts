@@ -3,7 +3,7 @@ import { form, FormField } from '@angular/forms/signals';
 import { argsToTemplate, moduleMetadata } from '@storybook/angular-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
-import { Field } from '@dragone/ui/field';
+import { FormItem } from '@dragone/ui/form-item';
 
 import preview from '../../../../../.storybook/preview';
 import { Searchbar } from './searchbar';
@@ -120,7 +120,7 @@ const meta = preview.type<{ args: Partial<Omit<SearchbarStory, keyof Searchbar>>
       control: false
     }
   },
-  decorators: [moduleMetadata({ imports: [Searchbar, Field, FormField, SearchbarStoryForm] })],
+  decorators: [moduleMetadata({ imports: [Searchbar, FormItem, FormField, SearchbarStoryForm] })],
   render: args => ({
     props: args,
     template: `<drgn-searchbar ${argsToTemplate(args, { exclude: ['darkMode'] })} />`
@@ -163,7 +163,7 @@ export const WithField = meta.story({
   render: args => ({
     props: args,
     template: `
-      <drgn-field
+      <drgn-form-item
         #searchForm="searchForm"
         drgnSearchbarStoryForm
         label="Cerca"
@@ -173,7 +173,7 @@ export const WithField = meta.story({
           ${argsToTemplate(args, { exclude: ['darkMode', 'value'] })}
           [formField]="searchForm.query"
         />
-      </drgn-field>
+      </drgn-form-item>
     `
   }),
   play: async ({ canvasElement, args }) => {
