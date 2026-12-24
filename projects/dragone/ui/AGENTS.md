@@ -73,9 +73,9 @@ Components. Never create a barrel export from the root `public-api.ts`; its plac
   are scoped with `_ngcontent` and silently stop matching (ADR-0008). Nesting under
   element/class selectors is fine (enforced by the `dragone/no-host-nesting`
   stylelint plugin).
-- Forms (ADR-0004): implement `FormValueControl` / `FormCheckboxControl` from
-  `@angular/forms/signals`; a ng-primitives hostDirective `ModelSignal` may satisfy the
-  contract. Never `ControlValueAccessor`.
+- Forms (ADR-0004): the contract is satisfied either by `FormValueControl` / `FormCheckboxControl`
+  from `@angular/forms/signals` or by a ng-primitives hostDirective `input()` + `output()` pair,
+  which must be verified per Component (ADR-0004 checklist). Never `ControlValueAccessor`.
 - Cross-entry-point imports use the `@dragone/ui/<name>` path alias (see
   `file-upload/src/file-upload.ts`), not relative paths across entry points.
 - Runtime `--drgn-*` aliases of inline `--ngp-*` values belong on the element that carries
