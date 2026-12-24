@@ -111,12 +111,20 @@ You are invoked by `dragone-router` with a `CONTRACT: .opencode/contracts/<name>
 - **Exclusive write scope**: you may only create or edit `projects/dragone/ui/**/*.spec.ts`, `projects/dragone/ui/**/*.stories.ts`, and `projects/dragone/ui/tests/**`.
 - **Never edit `.opencode/contracts/*.contract.d.ts` or production source files** (`<name>.ts`, `<name>.html`, `<name>.css`, `public-api.ts`, `package.json`, `components.css`). If a test fails because of a bug in the Component, leave the failing test that proves the bug and report the failure to `dragone-router`.
 - **Do not do `dragone-reviewer`'s job**: never run `CI=true pnpm test` (full suite), `pnpm build @dragone/ui`, `pnpm build-storybook`, `pnpm lint`, or `pnpm lint:package`. Your `shell` access is restricted strictly to `CI=true pnpm exec vitest run <name>`, `pnpm format`, and the Storybook skill/docs CLI (`npx storybook skills *` / `npx storybook tools docs *`).
+- **Never assert source text in a spec**: no `import.meta.glob(..., { query: '?raw' })`, no
+  `storyBlock` / `moduleMetadataImports` / `jsDocViolations` / `rationaleViolations` /
+  `RATIONALE_PATTERN` helpers, and no `describe` that reads a `.stories.ts` file or a JSDoc
+  comment. Story structure is verified by `pnpm build-storybook` and by `play` functions; JSDoc
+  prose is verified by the `dragone/concise-jsdoc` oxlint rule (error). A `SEAMS` item that names
+  a file, a story name, or JSDoc prose is a contract defect: report it to `dragone-router`
+  instead of writing a test for it.
 
 ## Dragone testing and story rules
 
 **Test creation baseline**: every test starts from the **`angular-testing`** skill. Invoke it via the `skill` tool before writing or editing any `*.spec.ts`, then layer the contract-seam and Dragone-specific rules below on top. Where the skill's generic Angular defaults conflict with these rules, these rules win.
 
 1. **Test only at the Contract Seams**:
+   - Every seam is a stimulus → DOM / attribute / output assertion. Never a source-text, file-layout, story-source, or JSDoc-prose assertion.
    - Use the exact class declarations, `SELECTOR`, `HOST_BINDINGS`, `TEST_IDS`, and `SEAMS` declared in `.opencode/contracts/<name>.contract.d.ts`.
    - Zero implementation-coupled tests (do not test private methods or unexposed internal state).
    - Zero tautological assertions: expected values must come from the `.contract.d.ts` file (known literals), never recomputed using the Component's own logic.

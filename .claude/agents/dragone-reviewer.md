@@ -49,6 +49,11 @@ Inspect the diff (`git status`, `git diff`) and touched files against `.opencode
   - Are only specialized locators (`getByRole`, `getByTestId`, `getByText`) used, without `locator.locator()`?
   - Do specs use `render()` / `renderDirective()` from `@wismaz/vitest-browser-angular`, a Test Host for native-element selectors, and `setUpFastForward()` / `setUpManualForward()` for timers, without re-enabling animations?
   - Do stories include `tags: ['autodocs']`, `play` functions for interactive behavior, and the title `Dragone/UI/<Name>` (or nested `Dragone/UI/<Name>/<Unit>` when the entry point exposes multiple units)?
+  - **No static source assertions**: `VERDICT: KO` when a `*.spec.ts` uses `import.meta.glob`
+    with `query: '?raw'`, or asserts the text of a `.stories.ts` file or of a JSDoc comment, or
+    defines helpers such as `storyBlock`, `moduleMetadataImports`, `jsDocViolations`,
+    `rationaleViolations`, or `RATIONALE_PATTERN`. Those checks belong to
+    `dragone/concise-jsdoc` (lint) and to `pnpm build-storybook` + `play` functions.
 
 ### Step 3 — Standards Axis & Dragone Invariants (Applicable ADRs + Code Smells)
 
