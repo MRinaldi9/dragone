@@ -5,7 +5,7 @@ description: >-
   @wismaz/vitest-browser-angular and Storybook stories (*.stories.ts). Cannot edit production
   source files.
 mode: subagent
-model: opencode-go/mimo-v2.6-flash
+model: opencode-go/muse-ember-1.1#medium
 color: '#f59e0b'
 permissions:
   - action: '*'
