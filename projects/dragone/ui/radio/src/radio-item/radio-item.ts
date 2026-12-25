@@ -1,18 +1,18 @@
-import { Component, effect, untracked } from '@angular/core';
-import { injectRadioGroupState, NgpRadioIndicator, NgpRadioItem } from 'ng-primitives/radio';
+import { Component } from '@angular/core';
+import { NgpRadioIndicator, NgpRadioItem } from 'ng-primitives/radio';
 
-import { createNotifier } from '@dragone/ui/utils';
+import { TestId } from '@dragone/ui/utils';
 
 import { injectRadioGroupContext } from '../radio-group-context';
 
 @Component({
   selector: 'drgn-radio-item',
-  imports: [NgpRadioIndicator],
+  imports: [NgpRadioIndicator, TestId],
   template: `
-    <div ngpRadioIndicator name="radio-button">
+    <div ngpRadioIndicator name="radio-button" drgnTestId="radio-indicator">
       <span class="indicator-dot"></span>
     </div>
-    <p class="title drgn-label-md-400">
+    <p class="title drgn-label-md-400" drgnTestId="radio-title">
       <ng-content />
     </p>
   `,
@@ -29,14 +29,4 @@ import { injectRadioGroupContext } from '../radio-group-context';
 })
 export class RadioItem {
   protected readonly radioGroupReadonly = injectRadioGroupContext().readonly;
-  readonly #radioGroupState = injectRadioGroupState();
-  readonly #notifierRadioGroup = createNotifier({ deps: [this.#radioGroupState().value] });
-
-  constructor() {
-    effect(() => {
-      this.#notifierRadioGroup.listen();
-      const isReadonly = this.radioGroupReadonly();
-      if (isReadonly) untracked(() => this.#radioGroupState().setValue(null));
-    });
-  }
 }
