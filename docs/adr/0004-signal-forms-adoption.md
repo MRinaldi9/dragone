@@ -37,6 +37,14 @@ Three Dragone Components do declare the interface, because they own a real `mode
 
 Accordion and Pagination are deliberately not Form Controls: `Accordion` exposes `value` + `accordionChange` and `Pagination` exposes `page` + `pageChange`, so neither publishes a `valueChange`/`checkedChange` pair and Angular does not detect them as custom controls. This is intentional.
 
+## Inputs banned on a `[formField]` node
+
+`FormField` writes the field-tree state into the bound control, so Angular rejects any binding of the following names on the same element as `[formField]` with `NG8022` / `FORM_FIELD_UNSUPPORTED_BINDING` (-8022), whether it is a property binding, attribute binding, two-way binding, or static attribute: `errors`, `dirty`, `disabled`, `disabledReasons`, `hidden`, `invalid`, `name`, `pending`, `readonly`, `touched`, `max`, `maxLength`, `min`, `minLength`, `pattern`, `required`, `value`, `checked`.
+
+Consume the field tree instead of binding those inputs on the `[formField]` node: for example `disabled(path, ...)`, `readonly(path, ...)`, `min(path, ...)`, and `max(path, ...)` drive the control through its field state. Stories that render a `[formField]` node pass every other argument through the render args and must exclude all banned names declared by their meta from `argsToTemplate`.
+
+The detection gate is `pnpm lint:test:templates`, which runs `ngc -p projects/dragone/ui/tsconfig.spec.json --noEmit` and `ngc -p .storybook/tsconfig.json --noEmit`; `pnpm lint:all` chains it after `lint:docs`.
+
 ## Considered Options
 
 - **Signal Forms (chosen)**: `FormValueControl`/`FormCheckboxControl` with `ModelSignal`. Aligns with Angular's modern signal-based forms, no `NgZone` dependency, type-safe, composable with signal validators.
