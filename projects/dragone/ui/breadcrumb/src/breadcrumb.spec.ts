@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { render } from '@wismaz/vitest-browser-angular';
 
 import { Breadcrumb } from './breadcrumb';
-import type { BreadcrumbItemConfig } from './breadcrumb-item/breadcrumb-item';
+import type { BreadcrumbItemConfig } from './breadcrumb.model';
 
 describe(Breadcrumb, () => {
   const trail: BreadcrumbItemConfig[] = [

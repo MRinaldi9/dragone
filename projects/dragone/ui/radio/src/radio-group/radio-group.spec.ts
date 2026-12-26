@@ -20,10 +20,10 @@ import { RadioItem } from '../radio-item/radio-item';
 import { RadioGroup } from './radio-group';
 import { RadioGroupReadonlyGuard } from './readonly-guard';
 
-const checkedItems = (items: HTMLElement[]): HTMLElement[] =>
+const checkedItems = (items: Element[]): Element[] =>
   items.filter(item => item.getAttribute('aria-checked') === 'true');
 
-const rovingTabStops = (items: HTMLElement[]): HTMLElement[] =>
+const rovingTabStops = (items: Element[]): Element[] =>
   items.filter(item => item.getAttribute('tabindex') === '0');
 
 @Component({
@@ -98,7 +98,7 @@ class RadioFieldHost {
   readonly isDisabled = input(false);
   readonly isReadonly = input(false);
   readonly isHidden = input(false);
-  readonly valueChange = output<string | null>();
+  readonly valueChange = output<void>();
   readonly touch = output<void>();
   readonly radioGroup = viewChild.required(RadioGroup);
   readonly guard = viewChild(RadioGroupReadonlyGuard);
@@ -191,7 +191,7 @@ async function mountRadioFieldFormHost() {
   const isReadonly = signal(false);
   const isHidden = signal(false);
   const touch = vi.fn<() => void>();
-  const valueChange = vi.fn<(value: string | null) => void>();
+  const valueChange = vi.fn<(event: unknown) => void>();
 
   const { locator, componentClassInstance } = await render(RadioFieldHost, {
     inputs: { hasError, isRequired, isDisabled, isReadonly, isHidden },
@@ -434,7 +434,7 @@ describe(RadioGroup, () => {
       await expect.element(group).toHaveAttribute('data-disabled');
       await expect.element(secondItem).toHaveAttribute('aria-disabled', 'true');
 
-      secondItem.element().click();
+      (secondItem.element() as HTMLElement).click();
 
       await expect.element(secondItem).toHaveAttribute('aria-checked', 'false');
       await expect.element(locator.getByTestId('form-value')).toHaveTextContent('option1');
@@ -669,7 +669,7 @@ describe(RadioGroup, () => {
       await expect.element(group).toHaveAttribute('readonly');
       await expect.element(group).toHaveAttribute('aria-readonly', 'true');
 
-      secondItem.element().click();
+      (secondItem.element() as HTMLElement).click();
 
       await expect.element(secondItem).toHaveAttribute('aria-checked', 'false');
       await expect.element(firstItem).toHaveAttribute('aria-checked', 'false');
@@ -678,7 +678,7 @@ describe(RadioGroup, () => {
       readonly.set(false);
       await expect.element(group).not.toHaveAttribute('readonly');
 
-      secondItem.element().click();
+      (secondItem.element() as HTMLElement).click();
 
       await expect.element(secondItem).toHaveAttribute('aria-checked', 'true');
       await expect.poll(() => value()).toBe('option2');

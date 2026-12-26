@@ -484,7 +484,9 @@ describe(FormItem, () => {
   describe('form-item contract seam 8: dev-only warning text', () => {
     it('warns with the drgn-form-item wording when no formField control is projected', async () => {
       const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      onTestFinished(() => vi.restoreAllMocks());
+      onTestFinished(() => {
+        vi.restoreAllMocks();
+      });
 
       await render(UnboundControlHost);
 
@@ -501,7 +503,9 @@ describe(FormItem, () => {
     it('renders both server errors in one errors container without a duplicate-key error', async () => {
       const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
       const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      onTestFinished(() => vi.restoreAllMocks());
+      onTestFinished(() => {
+        vi.restoreAllMocks();
+      });
 
       const { locator } = await render(ServerErrorsHost);
       await touch(locator.getByTestId('input'));
@@ -526,7 +530,9 @@ describe(FormItem, () => {
 
     it('renders label and description, skips errors and logs one Logger warning', async () => {
       const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      onTestFinished(() => vi.restoreAllMocks());
+      onTestFinished(() => {
+        vi.restoreAllMocks();
+      });
 
       const { locator } = await render(UnboundControlHost);
 
@@ -550,8 +556,10 @@ describe(FormItem, () => {
       const control = locator.getByTestId('form-item-control');
       const description = locator.getByTestId('form-item-description');
 
-      expect(follows(label.element(), control.element())).toBe(true);
-      expect(follows(control.element(), description.element())).toBe(true);
+      expect(follows(label.element() as HTMLElement, control.element() as HTMLElement)).toBe(true);
+      expect(follows(control.element() as HTMLElement, description.element() as HTMLElement)).toBe(
+        true
+      );
 
       expect(
         [label, control, description].map(entry => getComputedStyle(entry.element()).order)
@@ -562,7 +570,7 @@ describe(FormItem, () => {
       );
       expect([visualX[0] <= visualX[1], visualX[1] <= visualX[2]]).toEqual([true, true]);
 
-      const container = control.element().parentElement;
+      const container = control.element().parentElement as HTMLElement;
       expect(getComputedStyle(container).flexDirection).toBe('row');
       expect(getComputedStyle(container).alignItems).toBe('center');
       expect(getComputedStyle(container).columnGap).toBe('16px');
@@ -697,7 +705,7 @@ describe(FormItem, () => {
     it('keeps the control required semantics from Signal Forms', async () => {
       const { locator } = await mountFormItem();
 
-      await expect.element(locator.getByRole('textbox', { required: true })).toBeInTheDocument();
+      await expect.element(locator.getByRole('textbox')).toHaveAttribute('aria-required', 'true');
     });
 
     it('associates the text control with the form item label', async () => {
@@ -918,7 +926,9 @@ describe(FormItem, () => {
   describe('form-item a11y audit finding 3: foreign aria-labelledby', () => {
     it('warns once per instance and skips label association when the control carries a foreign aria-labelledby', async () => {
       const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      onTestFinished(() => vi.restoreAllMocks());
+      onTestFinished(() => {
+        vi.restoreAllMocks();
+      });
 
       const { locator } = await render(ForeignLabelledByHost);
       const control = locator.getByTestId('input');

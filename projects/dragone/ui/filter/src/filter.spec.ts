@@ -8,7 +8,7 @@ import {
   output,
   signal,
   viewChild,
-  type Signal
+  type WritableSignal
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { render, type RenderResult } from '@wismaz/vitest-browser-angular';
@@ -386,7 +386,7 @@ type DrawerHostInputs = {
 };
 
 type SidebarHostInputs = {
-  layout?: LayoutType | Signal<LayoutType>;
+  layout?: LayoutType | WritableSignal<LayoutType>;
   theme?: ThemeType;
   title?: string;
   closeButtonLabel?: string;
@@ -1249,13 +1249,13 @@ describe('contract seam 8: chip squashing coverage', () => {
     const group = page.getByRole('group', { name: 'Stato' });
     await expect.element(group).toBeInTheDocument();
 
-    const groupElement = group.element();
+    const groupElement = group.element() as HTMLElement;
     expect(getComputedStyle(groupElement).flexShrink).toBe('0');
     expect(groupElement.offsetHeight).toBeGreaterThan(0);
 
     const chip = page.getByRole('button', { name: 'Sospeso' });
     await expect.element(chip).toBeInTheDocument();
-    expect(chip.element().offsetHeight).toBeGreaterThan(0);
+    expect((chip.element() as HTMLElement).offsetHeight).toBeGreaterThan(0);
 
     const bodyStyle = getComputedStyle(page.getByTestId('filter-drawer-body').element());
     expect(bodyStyle.display).toBe('grid');
@@ -1294,7 +1294,7 @@ describe('contract seam 4: chip-selected no-shrink sizing', () => {
 
     expect(style.flexShrink).toBe('0');
     expect(style.whiteSpace).toBe('nowrap');
-    expect(chip.element().offsetHeight).toBeGreaterThan(0);
+    expect((chip.element() as HTMLElement).offsetHeight).toBeGreaterThan(0);
   });
 });
 

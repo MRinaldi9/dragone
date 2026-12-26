@@ -170,7 +170,18 @@ export const WithField = meta.story({
         description="Inserisci testo"
       >
         <drgn-searchbar
-          ${argsToTemplate(args, { exclude: ['darkMode', 'value'] })}
+          ${argsToTemplate(args, {
+            exclude: [
+              'darkMode',
+              'value',
+              'disabled',
+              'readonly',
+              'invalid',
+              'hidden',
+              'required',
+              'name'
+            ]
+          })}
           [formField]="searchForm.query"
         />
       </drgn-form-item>

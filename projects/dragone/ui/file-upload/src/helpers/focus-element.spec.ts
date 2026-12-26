@@ -1,4 +1,11 @@
-import { Component, input, ElementRef, type Signal, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  input,
+  ElementRef,
+  type WritableSignal,
+  signal,
+  viewChild
+} from '@angular/core';
 import { render } from '@wismaz/vitest-browser-angular';
 
 import { FocusElement } from './focus-element';
@@ -42,7 +49,9 @@ class HostWithSpanItems {
 }
 
 describe(FocusElement, () => {
-  const mountButtonItems = async (items: Signal<string[]> = signal(['first', 'second'])) => {
+  const mountButtonItems = async (
+    items: WritableSignal<string[]> = signal(['first', 'second'])
+  ) => {
     const { locator } = await render(HostWithButtonItems, { inputs: { items } });
 
     return { locator, items };

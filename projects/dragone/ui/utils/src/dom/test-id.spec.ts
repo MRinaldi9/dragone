@@ -27,7 +27,9 @@ describe(TestId, () => {
 
   it('omits data-testid when ngDevMode is disabled', async () => {
     vi.stubGlobal('ngDevMode', false);
-    onTestFinished(() => vi.unstubAllGlobals());
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
 
     const { getByText } = await mountTestId();
 

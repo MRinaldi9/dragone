@@ -260,11 +260,11 @@ describe(Dropdown, () => {
       await search.fill('op');
       await userEvent.keyboard('{End}');
 
-      expect(search.element().selectionStart).toBe(2);
+      expect((search.element() as HTMLInputElement).selectionStart).toBe(2);
 
       await userEvent.keyboard('{Home}');
 
-      expect(search.element().selectionStart).toBe(0);
+      expect((search.element() as HTMLInputElement).selectionStart).toBe(0);
 
       await userEvent.keyboard('{Enter}');
 

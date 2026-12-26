@@ -1,4 +1,11 @@
-import { Component, input, ElementRef, type Signal, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  input,
+  ElementRef,
+  type WritableSignal,
+  signal,
+  viewChild
+} from '@angular/core';
 import { render } from '@wismaz/vitest-browser-angular';
 
 import { FocusElement } from './focus-element';
@@ -33,8 +40,8 @@ class HostWithFocusItems {
 describe(FocusManager, () => {
   const mountFocusHost = async (
     options: {
-      items?: Signal<string[]>;
-      disabledItem?: Signal<string | null>;
+      items?: WritableSignal<string[]>;
+      disabledItem?: WritableSignal<string | null>;
     } = {}
   ) => {
     const items = options.items ?? signal(['first', 'second']);

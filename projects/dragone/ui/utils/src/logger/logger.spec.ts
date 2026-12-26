@@ -5,7 +5,9 @@ import { Logger, provideLogger } from './logger';
 function createLogger() {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  onTestFinished(() => vi.restoreAllMocks());
+  onTestFinished(() => {
+    vi.restoreAllMocks();
+  });
 
   TestBed.configureTestingModule({
     providers: [provideLogger('Button')]

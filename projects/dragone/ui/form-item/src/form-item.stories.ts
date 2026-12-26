@@ -147,11 +147,16 @@ class FormItemSelectStory {
     { label: 'Milano', value: 'milano' },
     { label: 'Torino', value: 'torino' }
   ];
-  readonly form = form(signal({ city: '' }), schema => {
-    required(schema.city, { when: () => this.required(), message: 'Campo obbligatorio' });
-    disabledRule(schema.city, { when: () => this.disabled() });
-    readonlyRule(schema.city, { when: () => this.isReadonly() });
-  });
+  readonly form = form(
+    signal<{ city: { label: string; value: string } | null }>({
+      city: '' as unknown as null
+    }),
+    schema => {
+      required(schema.city, { when: () => this.required(), message: 'Campo obbligatorio' });
+      disabledRule(schema.city, { when: () => this.disabled() });
+      readonlyRule(schema.city, { when: () => this.isReadonly() });
+    }
+  );
 }
 
 @Component({
@@ -241,7 +246,7 @@ class FormItemDatePickerStory {
   readonly required = input(true);
   readonly disabled = input(false);
   readonly isReadonly = input(false);
-  readonly form = form(signal<{ date: Date | undefined }>({ date: undefined }), schema => {
+  readonly form = form(signal<{ date: Date }>({ date: undefined as unknown as Date }), schema => {
     required(schema.date, { when: () => this.required(), message: 'Campo obbligatorio' });
     disabledRule(schema.date, { when: () => this.disabled() });
     readonlyRule(schema.date, { when: () => this.isReadonly() });

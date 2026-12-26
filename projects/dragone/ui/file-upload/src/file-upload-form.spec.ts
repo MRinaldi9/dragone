@@ -10,7 +10,7 @@ import { FileUpload } from './file-upload';
 const createFile = (name: string, content = 'content', type = 'text/plain'): File =>
   new File([content], name, { type, lastModified: 123 });
 
-const dropFiles = (button: HTMLElement, ...files: File[]): void => {
+const dropFiles = (button: Element, ...files: File[]): void => {
   const dataTransfer = new DataTransfer();
 
   for (const file of files) {

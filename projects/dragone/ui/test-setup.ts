@@ -4,6 +4,12 @@ import './src/main.css';
 import { setupTestBed } from '@analogjs/vitest-angular/setup-testbed';
 import { cdp } from 'vitest/browser';
 
+declare module 'vitest/internal/browser' {
+  interface CDPSession {
+    send(method: string, params?: Record<string, unknown>): Promise<unknown>;
+  }
+}
+
 setupTestBed({
   teardown: { destroyAfterEach: false }
 });

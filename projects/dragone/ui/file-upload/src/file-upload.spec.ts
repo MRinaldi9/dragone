@@ -1,5 +1,5 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
-import { signal, type Signal } from '@angular/core';
+import { signal, type WritableSignal } from '@angular/core';
 import { render } from '@wismaz/vitest-browser-angular';
 import { userEvent } from 'vitest/browser';
 
@@ -25,7 +25,7 @@ class LiveAnnouncerFake {
 const createFile = (name: string, content = 'content', type = 'text/plain'): File =>
   new File([content], name, { type, lastModified: 123 });
 
-const dropFiles = (button: HTMLElement, ...files: File[]): void => {
+const dropFiles = (button: Element, ...files: File[]): void => {
   const dataTransfer = new DataTransfer();
 
   for (const file of files) {
@@ -36,12 +36,12 @@ const dropFiles = (button: HTMLElement, ...files: File[]): void => {
 };
 
 interface MountFileUploadOptions {
-  value?: Signal<FileUploadValue | null>;
-  multiple?: Signal<boolean>;
-  disabled?: Signal<boolean>;
-  name?: Signal<string>;
-  fileAddedAnnouncer?: FileAnnouncer | Signal<FileAnnouncer>;
-  fileRemovedAnnouncer?: FileAnnouncer | Signal<FileAnnouncer>;
+  value?: WritableSignal<FileUploadValue | null>;
+  multiple?: WritableSignal<boolean>;
+  disabled?: WritableSignal<boolean>;
+  name?: WritableSignal<string>;
+  fileAddedAnnouncer?: FileAnnouncer | WritableSignal<FileAnnouncer>;
+  fileRemovedAnnouncer?: FileAnnouncer | WritableSignal<FileAnnouncer>;
 }
 
 const mountFileUpload = async (options: MountFileUploadOptions = {}) => {

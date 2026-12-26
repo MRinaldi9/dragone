@@ -171,7 +171,7 @@ describe(DynamicDialog, () => {
 
   it('hands the body the same ref instance returned by open()', async () => {
     const { dialog, injector } = await mountDynamicDialog();
-    const refReady = vi.fn<(ref: DynamicDialogRef<boolean>) => void>();
+    const refReady = vi.fn<(event: unknown) => void>();
     const ref = dialog.open<boolean>(TestBody, {
       injector,
       title: 'Finestra di dialogo',

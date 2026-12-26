@@ -1,4 +1,4 @@
-import { Component, input, type Signal, signal } from '@angular/core';
+import { Component, input, type WritableSignal, signal } from '@angular/core';
 import { render } from '@wismaz/vitest-browser-angular';
 
 import { Accordion } from './accordion';
@@ -33,7 +33,7 @@ class TestHostAccordion {
 
 const mountAccordion = async (
   options: {
-    collapseAccordion?: Signal<boolean>;
+    collapseAccordion?: WritableSignal<boolean>;
   } = {}
 ) => {
   const variantColor = signal<'light' | 'dark'>('dark');

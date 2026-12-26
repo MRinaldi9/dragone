@@ -3,7 +3,8 @@ import { provideRouter } from '@angular/router';
 import { faSolidHouse } from '@ng-icons/font-awesome/solid';
 import { render } from '@wismaz/vitest-browser-angular';
 
-import { BreadcrumbItem, type BreadcrumbItemConfig } from './breadcrumb-item';
+import type { BreadcrumbItemConfig } from '../breadcrumb.model';
+import { BreadcrumbItem } from './breadcrumb-item';
 
 describe(BreadcrumbItem, () => {
   async function mountBreadcrumbItem() {

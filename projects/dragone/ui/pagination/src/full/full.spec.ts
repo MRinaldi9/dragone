@@ -1,4 +1,4 @@
-import { Component, input, type Signal, signal } from '@angular/core';
+import { Component, input, type WritableSignal, signal } from '@angular/core';
 import { render } from '@wismaz/vitest-browser-angular';
 import { page } from 'vitest/browser';
 
@@ -67,7 +67,7 @@ const mountFull = async () => {
   };
 };
 
-const mountBoard = async (width: Signal<number> = signal(1016)) => {
+const mountBoard = async (width: WritableSignal<number> = signal(1016)) => {
   const { locator } = await render(BoardHost, { inputs: { width } });
 
   return { locator, width };
