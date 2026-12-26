@@ -1,5 +1,5 @@
 import { Component, input, output, signal } from '@angular/core';
-import { disabled, form, FormField, hidden, readonly } from '@angular/forms/signals';
+import { disabled, form, FormField, hidden, max, min, readonly } from '@angular/forms/signals';
 import { render } from '@wismaz/vitest-browser-angular';
 import { cdp, userEvent, type Locator } from 'vitest/browser';
 
@@ -25,6 +25,31 @@ const pointerDownCenter = (element: Element): void => {
 
 const dispatchKeydown = (element: Element, key: string): void => {
   element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+};
+
+const dispatchPointerDownCenter = (element: Element): PointerEvent => {
+  const rect = element.getBoundingClientRect();
+  const event = new PointerEvent('pointerdown', {
+    bubbles: true,
+    cancelable: true,
+    pointerId: 1,
+    isPrimary: true,
+    button: 0,
+    buttons: 1,
+    clientX: rect.left + rect.width / 2,
+    clientY: rect.top + rect.height / 2
+  });
+  element.dispatchEvent(event);
+  return event;
+};
+
+const watchEvent = (
+  element: Element,
+  type: string
+): ReturnType<typeof vi.fn<(event: Event) => void>> => {
+  const handler = vi.fn<(event: Event) => void>();
+  element.addEventListener(type, handler);
+  return handler;
 };
 
 const keydownPrevented = (element: Element, key: string): boolean => {
@@ -60,7 +85,7 @@ class SliderTouchHost {
   imports: [FormItem, FormField, Slider],
   template: `
     <drgn-form-item label="Volume" description="Scegli un valore">
-      <drgn-slider data-testid="slider" [formField]="form.volume" [min]="min()" [max]="max()" />
+      <drgn-slider data-testid="slider" [formField]="form.volume" />
     </drgn-form-item>
     <span data-testid="form-value">{{ form.volume().value() }}</span>
     <span data-testid="form-touched">{{ form.volume().touched() }}</span>
@@ -75,10 +100,20 @@ class FieldFormHost {
   readonly min = input(0);
   readonly max = input(100);
   readonly form = form(signal({ volume: 0 }), path => {
+    min(path.volume, () => this.min());
+    max(path.volume, () => this.max());
     disabled(path.volume, { when: () => this.isDisabled() });
     readonly(path.volume, { when: () => this.isReadonly() });
     hidden(path.volume, { when: () => this.isHidden() });
   });
+}
+
+@Component({
+  imports: [Slider],
+  template: `<drgn-slider data-testid="guarded-slider" [readonly]="isReadonly()" [value]="20" />`
+})
+class ReadonlyBindingHost {
+  readonly isReadonly = input(false);
 }
 
 async function mountFieldFormHost() {
@@ -729,6 +764,12 @@ describe(Slider, () => {
       await expect.element(thumb).toHaveAttribute('aria-valuemax', '90');
       await expect.element(locator.getByTestId('slider-min-label')).toHaveTextContent('10');
       await expect.element(locator.getByTestId('slider-max-label')).toHaveTextContent('90');
+
+      const spin = locator.getByRole('spinbutton');
+      await expect.element(spin).toHaveAttribute('aria-valuemin', '10');
+      await expect.element(spin).toHaveAttribute('aria-valuemax', '90');
+      await expect.element(spin).toHaveAttribute('min', '10');
+      await expect.element(spin).toHaveAttribute('max', '90');
     });
 
     it('hides the slider through Signal Forms', async () => {
@@ -1123,6 +1164,149 @@ describe(Slider, () => {
 
       await expect.element(spin).toHaveValue('20');
       await expect.element(locator.getByRole('slider')).toHaveAttribute('aria-valuenow', '20');
+    });
+  });
+
+  describe('interaction guard — capture-phase stopping', () => {
+    it('seam 1: stops keydown at the host in capture phase when readonly, leaving thumb and spinbutton unchanged', async () => {
+      const { locator } = await render(Slider, { inputs: { readonly: true, value: 20 } });
+      const thumb = locator.getByRole('slider');
+      const onThumbKeydown = watchEvent(thumb.element(), 'keydown');
+
+      dispatchKeydown(thumb.element(), 'ArrowRight');
+
+      expect(onThumbKeydown).not.toHaveBeenCalled();
+      await expect.element(thumb).toHaveAttribute('aria-valuenow', '20');
+      await expect.element(locator.getByRole('spinbutton')).toHaveValue('20');
+    });
+
+    it('seam 2: stops pointerdown at the host in capture phase when readonly, leaving value and thumb position unchanged', async () => {
+      const { locator } = await render(Slider, { inputs: { readonly: true, value: 20 } });
+      const track = locator.getByTestId('slider-track');
+      const onTrackPointerdown = watchEvent(track.element(), 'pointerdown');
+
+      dispatchPointerDownCenter(track.element());
+
+      expect(onTrackPointerdown).not.toHaveBeenCalled();
+      await expect.element(locator.getByRole('slider')).toHaveAttribute('aria-valuenow', '20');
+      await expect.element(locator.getByRole('spinbutton')).toHaveValue('20');
+    });
+
+    it('seam 3: stops keydown at the host in capture phase when disabled, leaving the value unchanged', async () => {
+      const { locator } = await render(Slider, { inputs: { disabled: true, value: 20 } });
+      const thumb = locator.getByRole('slider');
+      const onThumbKeydown = watchEvent(thumb.element(), 'keydown');
+
+      dispatchKeydown(thumb.element(), 'ArrowRight');
+
+      expect(onThumbKeydown).not.toHaveBeenCalled();
+      await expect.element(thumb).toHaveAttribute('aria-valuenow', '20');
+      await expect.element(locator.getByRole('spinbutton')).toHaveValue('20');
+    });
+
+    it('seam 3: stops pointerdown at the host in capture phase when disabled, leaving the value unchanged', async () => {
+      const { locator } = await render(Slider, { inputs: { disabled: true, value: 20 } });
+      const track = locator.getByTestId('slider-track');
+      const onTrackPointerdown = watchEvent(track.element(), 'pointerdown');
+
+      dispatchPointerDownCenter(track.element());
+
+      expect(onTrackPointerdown).not.toHaveBeenCalled();
+      await expect.element(locator.getByRole('slider')).toHaveAttribute('aria-valuenow', '20');
+      await expect.element(locator.getByRole('spinbutton')).toHaveValue('20');
+    });
+
+    it('seam 4: lets keydown reach the thumb and step the value when neither readonly nor disabled', async () => {
+      const { locator } = await render(Slider, { inputs: { readonly: false, value: 20 } });
+      const thumb = locator.getByRole('slider');
+      const onThumbKeydown = watchEvent(thumb.element(), 'keydown');
+
+      thumb.element().focus();
+      await expect.element(thumb).toHaveFocus();
+      dispatchKeydown(thumb.element(), 'ArrowRight');
+
+      expect(onThumbKeydown).toHaveBeenCalledOnce();
+      await expect.element(thumb).toHaveAttribute('aria-valuenow', '21');
+      await expect.element(locator.getByRole('spinbutton')).toHaveValue('21');
+    });
+
+    it('seam 4: lets pointerdown reach the track and set the proportional value when neither readonly nor disabled', async () => {
+      const { locator } = await render(Slider, {
+        inputs: { readonly: false, disabled: false, value: 20 }
+      });
+      const track = locator.getByTestId('slider-track');
+      const onTrackPointerdown = watchEvent(track.element(), 'pointerdown');
+
+      dispatchPointerDownCenter(track.element());
+
+      expect(onTrackPointerdown).toHaveBeenCalledOnce();
+      await expect.element(locator.getByRole('slider')).toHaveAttribute('aria-valuenow', '50');
+      await expect.element(locator.getByRole('spinbutton')).toHaveValue('50');
+    });
+
+    it('seam 5: blocks keydown and pointerdown when readonly is driven by a template binding', async () => {
+      const isReadonly = signal(false);
+      const { locator } = await render(ReadonlyBindingHost, { inputs: { isReadonly } });
+      const thumb = locator.getByRole('slider');
+      await expect.element(thumb).toHaveAttribute('aria-valuenow', '20');
+
+      isReadonly.set(true);
+      await expect.element(locator.getByTestId('guarded-slider')).toHaveAttribute('data-readonly');
+      await expect.element(thumb).toHaveAttribute('aria-readonly', 'true');
+
+      const onThumbKeydown = watchEvent(thumb.element(), 'keydown');
+      const track = locator.getByTestId('slider-track');
+      const onTrackPointerdown = watchEvent(track.element(), 'pointerdown');
+
+      dispatchKeydown(thumb.element(), 'ArrowRight');
+      dispatchPointerDownCenter(track.element());
+
+      expect(onThumbKeydown).not.toHaveBeenCalled();
+      expect(onTrackPointerdown).not.toHaveBeenCalled();
+      await expect.element(thumb).toHaveAttribute('aria-valuenow', '20');
+      await expect.element(locator.getByRole('spinbutton')).toHaveValue('20');
+    });
+
+    it('seam 5: blocks keydown and pointerdown when readonly comes from Signal Forms', async () => {
+      const { locator, isReadonly } = await mountFieldFormHost();
+      const thumb = locator.getByRole('slider');
+      await expect.element(thumb).toHaveAttribute('aria-valuenow', '0');
+
+      isReadonly.set(true);
+      await expect.element(locator.getByTestId('slider')).toHaveAttribute('data-readonly');
+      await expect.element(thumb).toHaveAttribute('aria-readonly', 'true');
+
+      const onThumbKeydown = watchEvent(thumb.element(), 'keydown');
+      const track = locator.getByTestId('slider-track');
+      const onTrackPointerdown = watchEvent(track.element(), 'pointerdown');
+
+      dispatchKeydown(thumb.element(), 'ArrowRight');
+      dispatchPointerDownCenter(track.element());
+
+      expect(onThumbKeydown).not.toHaveBeenCalled();
+      expect(onTrackPointerdown).not.toHaveBeenCalled();
+      await expect.element(thumb).toHaveAttribute('aria-valuenow', '0');
+      await expect.element(locator.getByRole('spinbutton')).toHaveValue('0');
+    });
+
+    it('seam 6: removes both capture listeners when the slider host is destroyed', async () => {
+      expect.hasAssertions();
+      const { locator, fixture } = await render(Slider, {
+        inputs: { readonly: true, value: 20 }
+      });
+      const thumbElement = locator.getByRole('slider').element();
+      const trackElement = locator.getByTestId('slider-track').element();
+      const onThumbKeydown = watchEvent(thumbElement, 'keydown');
+      const onTrackPointerdown = watchEvent(trackElement, 'pointerdown');
+      await expect.element(locator.getByRole('slider')).toHaveAttribute('aria-valuenow', '20');
+
+      fixture.destroy();
+
+      dispatchKeydown(thumbElement, 'ArrowRight');
+      dispatchPointerDownCenter(trackElement);
+
+      expect(onThumbKeydown).toHaveBeenCalledOnce();
+      expect(onTrackPointerdown).toHaveBeenCalledOnce();
     });
   });
 });

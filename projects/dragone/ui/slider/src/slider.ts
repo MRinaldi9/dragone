@@ -25,6 +25,8 @@ import {
 
 import { injectElementRef, TestId } from '@dragone/ui/utils';
 
+import { SliderInteractionGuard } from './interaction-guard';
+
 /**
  * A single-value range control composed with the `NgpSlider` primitive: a track, a range, a
  * focusable thumb and a lateral spinbutton with stepper triggers.
@@ -58,6 +60,10 @@ import { injectElementRef, TestId } from '@dragone/ui/utils';
         'ngpSliderStep: step',
         'ngpSliderDisabled: disabled'
       ]
+    },
+    {
+      directive: SliderInteractionGuard,
+      inputs: ['readonly']
     }
   ]
 })
@@ -157,15 +163,6 @@ export class Slider implements FormValueControl<number> {
     outputToObservable(this.#sliderState().valueChange)
       .pipe(takeUntilDestroyed())
       .subscribe(next => this.value.set(next));
-    // `readonly` has no primitive equivalent, so capture-phase guards stop the primitive and the
-    // lateral controls before they can change the value.
-    const blocked = (event: Event): void => {
-      if (this.readonly() || this.isDisabled()) {
-        event.stopPropagation();
-      }
-    };
-    this.#host.nativeElement.addEventListener('keydown', blocked, true);
-    this.#host.nativeElement.addEventListener('pointerdown', blocked, true);
     // The primitive snaps its own value to the step, while the model keeps the raw number the
     // user is typing; the thumb announces the model so typing stays readable before committing.
     afterRenderEffect(() => {

@@ -437,7 +437,21 @@ export const WithField = meta.story({
         description="Scegli un valore"
       >
         <drgn-slider
-          ${argsToTemplate(args, { exclude: ['darkMode', 'value'] })}
+          ${argsToTemplate(args, {
+            exclude: [
+              'darkMode',
+              'value',
+              'min',
+              'max',
+              'disabled',
+              'readonly',
+              'hidden',
+              'invalid',
+              'touched',
+              'required',
+              'name'
+            ]
+          })}
           [formField]="sliderForm.volume"
         />
       </drgn-form-item>
